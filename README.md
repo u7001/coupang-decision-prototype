@@ -1,5 +1,2 @@
 # V0.6.6｜12 款貓砂
 在本目錄執行 python -m http.server 8066 --bind 127.0.0.1 --directory dist ，再開啟 http://127.0.0.1:8066/ 。選「貓砂」查看原始順序。
-列表及詳情使用使用者指定的 12 張原圖。沿用原酷澎快照中的 9 款。飼糧倉炭培烏龍 6 包未核實價格與評價。臭味滾 5 包與獅王 5 L 以酷澎商品頁快照為準，未提供星數。獅王採首購價。價格非即時。
-https://www.tw.coupang.com/products/%E8%87%AD%E5%91%B3%E6%BB%BE-ODOUT-%E6%A5%B5%E7%B4%B0%E9%A1%86%E7%B2%92%E6%8A%97%E8%87%AD%E8%B1%86%E8%85%90%E8%B2%93%E7%A0%82-1.5mm-602683295645698?itemId=580249897123846&itemsCount=68&q=%E8%B2%93%E7%A0%82&rank=30&searchId=0bbe1609492468&searchRank=30&sourceType=search&traid=home_CategoryBest_hotkeywords&trcid=322724&vendorItemId=580249897041923
-https://www.tw.coupang.com/products/LION-%E7%8D%85%E7%8E%8B-%E9%99%A4%E8%87%AD%E8%B2%93%E7%A0%82-%E8%B6%85%E5%87%9D%E7%B5%90%E8%B2%93%E7%A0%82-7%E6%AD%B2%E4%BB%A5%E4%B8%8A%E5%8A%A0%E9%BD%A1%E8%87%AD%E5%BC%B7%E5%8C%96%E9%99%A4%E8%87%AD-459147719983107
