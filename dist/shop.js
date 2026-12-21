@@ -7,8 +7,22 @@ for(const p of additions)brands[p.id]=p.brand
 const blank=()=>({session:crypto.randomUUID(),priority:'',view:'home',q:'',brand:'',type:'',max:'',sort:'default',prefs:[],conflict:null,dismissed:'',value:false,advice:false,priceIntent:false,priceSearch:false,metric:'price',showUnits:false,selected:[],notice:'',learn:false,unknown:false,unresolved:[],y:0})
 let s=history.state?{...blank(),...history.state}:blank()
 history.scrollRestoration='manual'
-const btn=(a,t,c='small')=>`<button type="button" class="${c}" data-act="${esc(a)}">${esc(t)}</button>`
-const source='<p class="source-footer">V0.7.3 · 酷澎商品資料，價格與評價非即時。</p>'
+const sf=typeof storefront==='undefined'?null:storefront
+function control(text,props={}){
+ if(sf)return sf.button(text,props)
+ const attributes=Object.entries(props).filter(([k,v])=>!['prefix','suffix','variant','size','className'].includes(k)&&v!==false&&v!=null).map(([k,v])=>v===true?k:k+'="'+esc(v)+'"').join(' ')
+ return '<button class="'+esc(props.className||'')+'" '+attributes+'>'+esc(text)+'</button>'
+}
+function btn(a,t,c='small'){
+ const props={type:'button','data-act':a,className:'sf-control '+c,variant:c==='ghost'||c==='back'?'tertiary':'secondary',size:'base'}
+ if(a==='back'){props.prefix='back';props['aria-label']=t==='←'?'返回':t}
+ if(a==='filter')props.prefix='filter'
+ if(a==='close')props.prefix='close'
+ if(a.startsWith('open:'))props.suffix='next'
+ if(c==='chip'&&sf)return sf.button(t,{'data-act':a,type:'button',className:'sf-chip',variant:'secondary',size:'sm'})
+ return control(a==='back'&&t==='←'&&sf?'':sf&&a.startsWith('open:')?t.replace(/\s*›$/,''):t,props)
+}
+const source='<p class="source-footer">V0.8.0 · 酷澎商品資料，價格與評價非即時。</p>'
 function recommend(){return Boolean(s.view!=='all'&&!s.learn&&(s.unknown||s.conflict||s.prefs.length>0||s.value||s.advice||s.showUnits||s.priceSearch||s.priceIntent||s.brand||s.type||s.types))}
 // Coverage is a count of available relevant evidence, NOT a quality score.
 function fragrance(p){
@@ -171,11 +185,13 @@ function search(q){
  go(next,'#results')
 }
 function searchForm(q=''){
- return '<form id="search" class="searchform"><label class="inputbox"><input type="search" id="query" aria-label="搜尋商品" placeholder="搜尋貓砂、品牌或需求" value="'+esc(q)+'" required></label><button class="primary">搜尋</button></form>'
+ const props={type:'search',id:'query','aria-label':'搜尋商品',placeholder:'搜尋貓砂、品牌或需求',defaultValue:q,required:true,prefix:'search',wrapperClassName:'sf-search-field'}
+ const field=sf?sf.input(props):'<label class="inputbox"><input type="search" id="query" aria-label="搜尋商品" placeholder="搜尋貓砂、品牌或需求" value="'+esc(q)+'" required></label>'
+ return '<form id="search" class="searchform">'+field+control('搜尋',{type:'submit',className:'sf-search-submit',variant:'primary',size:'lg'})+'</form>'
 }
 function home(){
- bar.innerHTML='<div class="head"><div class="brand"><span class="mark">選</span>貓砂選購助手</div><span class="version">V0.7.3</span></div>'
- page.innerHTML=`<div class="layout"><section class="panel"><h1>想找哪種貓砂？</h1><br>${searchForm()}<h3>試試這些搜尋</h3><div class="row">${['貓砂','低粉塵、凝結力好的貓砂','貓砂盆的尿味很重','低粉塵貓砂','臭味滾','豆腐砂','500 元以下的貓砂','混合砂','貓砂王','貓砂種類差異'].map(q=>btn('search:'+q,q,'chip')).join('')}</div></section>${source}</div>`
+ bar.innerHTML='<div class="head"><div class="brand"><span class="mark">選</span>貓砂選購助手</div><span class="version">V0.8.0</span></div>'
+ page.innerHTML=`<div class="layout"><section class="panel home-hero"><h1>想找哪種貓砂？</h1>${searchForm()}<h3>試試這些搜尋</h3><div class="row">${['貓砂','低粉塵、凝結力好的貓砂','貓砂盆的尿味很重','低粉塵貓砂','臭味滾','豆腐砂','500 元以下的貓砂','混合砂','貓砂王','貓砂種類差異'].map(q=>btn('search:'+q,q,'chip')).join('')}</div></section><section class="panel home-browse"><div class="headrow"><h2>探索貓砂</h2>${allLink()}</div><div class="home-products">${Object.values(products).slice(0,4).map(p=>'<a class="home-product" href="#product/'+p.id+'" data-act="open:'+p.id+'">'+picture(p)+'<h3>'+esc(p.name)+'</h3>'+cardPrice(p)+ratingLine(p)+'</a>').join('')}</div></section>${source}</div>`
 }
 const opt=(map,value)=>Object.entries(map).map(([k,v])=>`<option value="${k}" ${value===k?'selected':''}>${v}</option>`).join('')
 function chips(){
@@ -269,6 +285,7 @@ function tradeoff(items){
  return '<section class="compare-summary"><h3>差異摘要</h3><p>'+ (summary||'可依商品規格與已知特性比較，部分資訊尚待核對。')+'</p></section>'
 }
 function stars(n){
+ if(sf)return sf.rating(n)
  return '<span class="five" aria-hidden="true" style="--fill:'+Math.max(0,Math.min(100,n*20))+'%">★★★★★</span>'
 }
 function ratingLine(p){if(p.stars==null)return p.rating==null?'<div class="unit">評價待核對</div>':'<div class="unit">'+p.rating.toLocaleString('zh-TW')+' 則評價</div>';return '<div class="unit"><b class="stars">'+stars(p.stars)+' '+p.stars.toFixed(1)+'</b>（'+p.rating.toLocaleString('zh-TW')+'）</div>'}
@@ -276,7 +293,7 @@ function offerNotes(p){return cardNotes(p)}
 function ratingSource(p){return ratingLine(p)}
 function card(p){
  const on=s.selected.includes(p.id)
- return `<article class="prod" data-act="open:${p.id}"><a href="#product/${p.id}" data-act="open:${p.id}">${picture(p)}<div><h3>${p.name}</h3><div class="unit">${p.spec}</div>${cardPrice(p)}${ratingLine(p)}</div>${offerNotes(p)}</a><div class="actions"><button data-act="select:${p.id}" aria-pressed="${on}">${on?'已加入比較 ✓':'加入比較'}</button>${btn('open:'+p.id,'商品詳情 ›','ghost')}</div></article>`
+ return `<article class="prod" data-act="open:${p.id}"><a href="#product/${p.id}" data-act="open:${p.id}">${picture(p)}<div><h3>${p.name}</h3><div class="unit">${p.spec}</div>${cardPrice(p)}${ratingLine(p)}</div>${offerNotes(p)}</a><div class="actions">${control(on?'已加入比較':'加入比較',{type:'button','data-act':'select:'+p.id,'aria-pressed':on,variant:on?'primary':'secondary',prefix:on?'check':'compare',className:'sf-select-product'})}${btn('open:'+p.id,'商品詳情 ›','ghost')}</div></article>`
 }
 function quote(items){
  if(!items.length||!s.showUnits)return ''
@@ -300,35 +317,40 @@ function resultCards(items){
   const picks=types.map(type=>items.filter(p=>p.type===type).sort((a,b)=>Object.keys(facts[b.id]||{}).length-Object.keys(facts[a.id]||{}).length||a.rank-b.rank)[0]).filter(Boolean)
   return '<div class="recommend">'+picks.map(p=>'<h3 class="group-heading">'+esc(p.type)+'</h3>'+card(p)).join('')+'</div>'
  }
- return '<div class="recommend">'+items.map(card).join('')+'</div>'
+ return '<div class="recommend '+(recommend()?'curated-grid':'catalog-grid')+'">'+items.map(card).join('')+'</div>'
 }
 function results(){
  const count=[s.brand,s.type,s.max,...s.prefs].filter(Boolean).length
  const items=list(),tags=chips()
  const curated=recommend()
  bar.innerHTML=resultHeader()
- const controls=curated||s.learn?'':'<div class="tools"><span class="sub" role="status">'+items.length+' 件商品</span><select aria-label="排序" id="sort">'+opt(sortNames,s.sort)+'</select>'+btn('filter',count?'篩選 ('+count+')':'篩選')+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')
+ const sortField=sf?sf.select({'aria-label':'排序',id:'sort',defaultValue:s.sort,className:'sf-sort'},Object.entries(sortNames)):'<select aria-label="排序" id="sort">'+opt(sortNames,s.sort)+'</select>'
+ const controls=curated||s.learn?'':'<div class="tools"><span class="sub" role="status">'+items.length+' 件商品</span>'+sortField+btn('filter',count?'篩選 ('+count+')':'篩選')+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')
  page.innerHTML='<section class="searchpanel toolbar">'+intro(items)+controls+'</section><div class="layout">'+(s.learn?learn():'')+(items.length?resultCards(items):!curated?'<p class="sub">沒有符合條件的商品，請調整上方搜尋條件或篩選。</p>':'')+source+'</div>'
  dock.hidden=!s.selected.length
- dock.innerHTML='<div class="bottom-inner">'+(s.selected.length?'<button class="compare-action" data-act="compare" '+(s.selected.length<2?'disabled':'')+'>'+(s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品')+'</button>':'')+'</div>'
+ dock.innerHTML='<div class="bottom-inner">'+(s.selected.length?control(s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品',{type:'button',className:'compare-action','data-act':'compare',disabled:s.selected.length<2,variant:'primary',prefix:'compare',size:'lg'}):'')+'</div>'
 }
 function show(title,html){
  sheet.innerHTML=`<div class="headrow"><h2 id="caption">${title}</h2>${btn('close','關閉')}</div>${html}`
  sheet.showModal();sheet.scrollTop=0
 }
 function filter(){
- const select=(name,title,values)=>`<label>${title}<select name="${name}">${opt({'':'不限',...Object.fromEntries(values.map(v=>[v,v]))},s[name])}</select></label>`
+ const select=(name,title,values)=>{
+ const options=[['','不限'],...values.map(v=>[v,v])]
+ const field=sf?sf.select({name,defaultValue:s[name]},options):'<select name="'+name+'">'+opt(Object.fromEntries(options),s[name])+'</select>'
+ return '<label><span>'+title+'</span>'+field+'</label>'
+ }
  show('篩選商品',`<form id="filters">${select('brand','品牌',[...new Set([...Object.values(brands),'輕植系'])])}${select('type','材質',['豆腐砂','礦砂','混合砂','茶米砂'])}
- <label>總價上限（NT$）<input class="field" name="max" type="number" inputmode="numeric" min="0" placeholder="不限" value="${s.max}"></label>
- <strong>品質偏好</strong><p class="sub">標示依據，不排除缺少資料的商品。</p><div class="row">${Object.keys(topics).map(k=>`<label><input name="pref" type="checkbox" value="${k}" ${s.prefs.includes(k)?'checked':''}> ${k}</label>`).join('')}</div>
- <div class="headrow">${btn('clearForm','清除條件')}<button class="primary">套用篩選</button></div></form>`)
+ <label>總價上限（NT$）${sf?sf.input({name:'max',type:'number',inputMode:'numeric',min:0,placeholder:'不限',defaultValue:s.max}):'<input class="field" name="max" type="number" inputmode="numeric" min="0" placeholder="不限" value="'+s.max+'">'}</label>
+ <strong>品質偏好</strong><p class="sub">標示依據，不排除缺少資料的商品。</p><div class="row">${Object.keys(topics).map(k=>`<label>${sf?sf.checkbox({name:'pref',value:k,defaultChecked:s.prefs.includes(k)}):'<input name="pref" type="checkbox" value="'+k+'" '+(s.prefs.includes(k)?'checked':'')+'>'} ${k}</label>`).join('')}</div>
+ <div class="headrow">${btn('clearForm','清除條件')}${control('套用篩選',{type:'submit',variant:'primary',size:'lg',className:'sf-apply'})}</div></form>`)
 }
 function detail(p){
- bar.innerHTML='<div class="head">'+btn('back','← 搜尋結果','small')+'<b>商品詳情</b><span class="version">V0.7.3</span></div>'
+ bar.innerHTML='<div class="head">'+btn('back',s.q?'返回搜尋結果':'返回首頁','small')+'<b>商品詳情</b><span class="version">V0.8.0</span></div>'
  const keys=focusKeys(true).filter(k=>experience(p,k)||claim(p,k))
  const relevant=keys.length?'<section class="panel"><h2>'+ (s.prefs.length?'你在意的商品特性':'商品特性')+'</h2>'+keys.map(k=>evidenceLine(p,k,true)).join('')+'</section>':''
  const info='<section class="panel"><h2>商品資訊</h2><div class="metric"><strong>品牌</strong>'+esc(p.brand)+'</div><div class="metric"><strong>材質</strong>'+esc(p.type)+'</div><div class="metric"><strong>規格</strong>'+esc(p.spec)+'</div>'+(fragrance(p)?'<div class="metric"><strong>香味</strong>'+esc(fragrance(p))+'</div>':'')+(p.offer?'<p class="footnote">'+esc(p.offer.replace(/WOW\s*會員(?:優惠券)?\s*/g,''))+' '+(conditionalPrice(p)?'需符合優惠資格。':'')+'</p>':'')+'<h3>資料來源</h3><p class="footnote">'+productInfo(p)+(p.info?'':' 商品來源連結待核對。')+'</p></section>'
- page.innerHTML='<div class="layout"><section class="panel">'+picture(p,true)+'<h1>'+esc(p.name)+'</h1>'+price(p)+ratingSource(p)+'</section>'+relevant+'<section class="panel"><h2>使用者心得</h2>'+feedback(p)+'</section>'+info+source+btn('back','返回搜尋結果','full')+'</div>'
+ page.innerHTML='<div class="layout"><section class="panel">'+picture(p,true)+'<h1>'+esc(p.name)+'</h1>'+price(p)+ratingSource(p)+'</section>'+relevant+'<section class="panel"><h2>使用者心得</h2>'+feedback(p)+'</section>'+info+source+btn('back',s.q?'返回搜尋結果':'返回首頁','full')+'</div>'
 }
 function compare(){
  const items=s.selected.map(id=>products[id]).filter(Boolean)
@@ -349,7 +371,7 @@ function render(){
  if(s.view==='home')home()
  else if(s.view==='results'||s.view==='all')results()
  else detail(products[s.id])
- document.title=(s.view==='home'?'貓砂選購助手':(s.view==='results'||s.view==='all')?s.q+' 搜尋結果':products[s.id].name)+'｜V0.7.3'
+ document.title=(s.view==='home'?'貓砂選購助手':(s.view==='results'||s.view==='all')?s.q+' 搜尋結果':products[s.id].name)+'｜V0.8.0'
  window.scrollTo(0,s.y)
 }
 window.addEventListener('popstate',e=>{const prev=s;s=e.state||blank();if(s.session===prev.session&&(prev.view!=='all'||s.view!=='results')&&(s.view!=='all'||prev.view!=='results'))s.selected=prev.selected;save();render()})
