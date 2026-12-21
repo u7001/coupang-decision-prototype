@@ -64,5 +64,11 @@ test('V0.7.3 accurate dynamic detail fields',()=>{
 test('V0.7.3 price summary escapes ampersand once',()=>{
  submit('ARM & HAMMER 每公斤多少錢');assert(html().includes('ARM &amp; HAMMER'));assert(!html().includes('&amp;amp;'));
 });
+test('V0.8.1 category browse and return',()=>{
+ submit('貓砂');click('category:礦砂');assert.equal(state().view,'all');assert.equal(ids().length,4);assert(get('list().every(p=>p.type==="礦砂")'));click('open:c9');history.back();assert.equal(state().type,'礦砂');assert.equal(ids().length,4);
+});
+test('V0.8.1 product photo zoom',()=>{
+ submit('貓砂');click('open:c1');click('zoom:c1');assert(element('sheet').open);assert(element('sheet').innerHTML.includes('photo-1.jpg'));click('close');assert.equal(state().view,'detail');
+});
 console.log(`\n${passed}/${results.length} passed`);if(passed!==results.length)process.exitCode=1;
 

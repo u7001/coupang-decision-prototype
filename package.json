@@ -1,6 +1,6 @@
 {
   "name": "coupang-decision-prototype",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "以台灣酷澎（Coupang）貓砂購物情境為例的 Mobile-first 互動原型，探索意圖導向的商品探索與情境式購買決策輔助。",
   "main": "index.js",
   "directories": {
@@ -9,7 +9,8 @@
   },
   "scripts": {
     "test": "node tests/regression.cjs",
-    "build:ui": "esbuild src/storefront-components.mjs --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=dist/storefront-components.js && tailwindcss -c tailwind.config.mjs -i src/storefront-tailwind.css -o dist/storefront-library.css --minify"
+    "build:ui": "esbuild src/storefront-components.mjs --bundle --minify --define:process.env.NODE_ENV=\\\"production\\\" --outfile=dist/storefront-components.js && tailwindcss -c tailwind.config.mjs -i src/storefront-tailwind.css -o dist/storefront-library.css --minify",
+    "build:fonts": "esbuild node_modules/@fontsource-variable/noto-sans-tc/index.css --bundle --minify --loader:.woff2=file --asset-names=fonts/[name] --outfile=dist/fonts.css"
   },
   "repository": {
     "type": "git",
@@ -24,6 +25,7 @@
   },
   "homepage": "https://github.com/u7001/coupang-decision-prototype#readme",
   "dependencies": {
+    "@fontsource-variable/noto-sans-tc": "5.3.2",
     "@storefront-ui/react": "2.7.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
