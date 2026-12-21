@@ -3,11 +3,15 @@
 以台灣酷澎（Coupang）貓砂購物情境為例的 Mobile-first 互動原型，探索意圖導向的商品探索與情境式購買決策輔助。
 
 **Product Design · Josh Lo**  
-**目前版本：V0.7.2（新版概念原型，分支待審查）**
+**目前版本：V0.7.3（四項 UX 修正）**
 
 > 本專案為雄獅旅遊 Product Designer 面試設計作業的獨立概念提案，非酷澎官方產品，亦未代表任何平台正式上線。原型以本機規則模擬 AI 互動。
 
-## V0.7.2 實作與驗收
+## V0.7.3 修正與驗收
+
+四項定案已實作，Node VM 31/31 通過；完整 UX 複驗待進行。詳見 [版本修正與驗收](docs/V0.7.3-VALIDATION.md)。
+
+## V0.7.2 實作與驗收（歷史）
 
 V0.7.2 已依 15 項定案實作；Node VM 27/27，實際瀏覽器核心流程與四種手機寬度已操作檢查。詳見 [實作與驗收紀錄](docs/V0.7.2-VALIDATION.md)。本機預覽使用 8072 埠。
 
@@ -46,12 +50,12 @@ V0.7.2 的現行規格以以上三份文件為依據。以下保留設計背景�
 git clone https://github.com/u7001/coupang-decision-prototype.git
 cd coupang-decision-prototype
 git switch prototype/v0.7.1
-python -m http.server 8072 --bind 127.0.0.1 --directory dist
+python -m http.server 8073 --bind 127.0.0.1 --directory dist
 ```
 
 若系統的 Python 3 指令為 `python3`，請將最後一行的 `python` 改為 `python3`。
 
-開啟 [http://127.0.0.1:8072/](http://127.0.0.1:8072/) 即可操作。建議使用瀏覽器手機裝置模式（例如 390px），以接近實際手機購物情境。儲存庫為私人專案時，clone 需要相應的 GitHub 存取權限。
+開啟 [http://127.0.0.1:8073/](http://127.0.0.1:8073/) 即可操作。建議使用瀏覽器手機裝置模式（例如 390px），以接近實際手機購物情境。儲存庫為私人專案時，clone 需要相應的 GitHub 存取權限。
 
 ## 4. 操作展示
 

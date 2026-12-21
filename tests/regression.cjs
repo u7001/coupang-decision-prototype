@@ -44,5 +44,25 @@ test('detail return preserves state and position',()=>{submit('貓砂');exec('s.
 test('detail evidence and old review not reused',()=>{submit('臭味滾貓砂好嗎');click('open:c7');assert(html().includes('資料來源'));assert(html().includes('使用者心得'));assert(html().includes('未引用該評論'));assert(!html().includes('底部會碎成粉末'));assert(html().includes('2,639'))});
 test('negation and replacement complete query',()=>{submit('低粉塵、凝結力好的貓砂');submit('不要低粉塵，改成重視凝結力');assert.deepEqual(prefs(),['凝結力']);submit('低粉塵，凝結力改成除臭的貓砂');assert.deepEqual(prefs(),['低粉塵','除臭'])});
 test('dataset integrity: original twelve SKU IDs, prices, specs and derived amounts preserved',()=>{assert.deepEqual(get('Object.values(products).map(p=>[p.id,p.price,p.unit,p.liter,p.bag,p.qty,p.spec])'),[['c1',535,55.73,null,133.75,'包','原味 · 2.4 kg × 4 包'],['c2',812,42.62,null,270.67,'包','綠茶清香 · 6.35 kg × 3 包'],['c3',null,null,null,null,'包','炭培烏龍 · 2.5 kg × 6 包'],['c4',201,null,8.38,50.25,'包','原味奶香 · 6 L × 4 包'],['c5',252,14,null,84,'袋','爽身粉細砂 · 10 L · 6 kg × 3 袋'],['c6',340,65.38,null,340,'桶','無香 · 5.2 kg × 1 桶'],['c7',690,49.29,null,138,'包','原味 · 1.5 mm · 7 L · 2.8 kg × 5 包'],['c8',411,null,10.28,82.2,'包','爽身粉香 · 8 L × 5 包'],['c9',546,13.65,null,273,'件','無香款 · 20 kg × 2 件'],['c10',294,46.3,null,294,'盒','清香味 · 6.35 kg × 1 盒'],['c11',119,null,23.8,119,'包','7 歲以上加齡臭強化除臭 · 5 L × 1 包'],['c12',491,20.46,null,40.92,'袋','綠茶 · 2 kg × 12 袋']])});
+
+test('V0.7.3 equivalent upper bounds',()=>{
+ for(const q of ['500元以下的貓砂','貓砂不能超過500元','貓砂預算最多500元','500元以內的貓砂','預算最多 NT$1,000 的貓砂']){
+  submit(q);assert(ids().length>0);assert(get('list().every(p=>p.price!=null&&p.price<=Number(s.max))'));assert.equal(state().max,q.includes('1,000')?'1000':'500')
+ }
+});
+test('V0.7.3 mixed needs and honest product wording',()=>{
+ submit('低粉塵且不會沾黏貓腳');assert.equal(ids().length,5);assert(html().includes('黏腳請以商品詳細標示為準'));assert(html().includes('商品主打'));assert(!html().includes('缺少相關資料'));
+ submit('我想要低粉塵且可生物分解的貓砂');assert.equal(ids().length,5);assert(html().includes('生物分解'));
+ submit('低粉塵又要有抗菌認證的貓砂');assert.equal(ids().length,0);
+ submit('低粉塵且必須不黏腳');assert.equal(ids().length,0);
+});
+test('V0.7.3 accurate dynamic detail fields',()=>{
+ submit('貓砂');click('open:c11');assert(!html().includes('<strong>香味</strong>'));assert(html().includes('7 歲以上加齡臭強化除臭'));history.back();
+ click('open:c7');assert(html().includes('<strong>香味</strong>原味</div>'));history.back();
+ click('open:c5');assert(html().includes('<strong>香味</strong>爽身粉</div>'));
+});
+test('V0.7.3 price summary escapes ampersand once',()=>{
+ submit('ARM & HAMMER 每公斤多少錢');assert(html().includes('ARM &amp; HAMMER'));assert(!html().includes('&amp;amp;'));
+});
 console.log(`\n${passed}/${results.length} passed`);if(passed!==results.length)process.exitCode=1;
 
