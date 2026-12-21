@@ -3,13 +3,13 @@
 以台灣酷澎（Coupang）貓砂購物情境為例的 Mobile-first 互動原型，探索意圖導向的商品探索與情境式購買決策輔助。
 
 **Product Design · Josh Lo**  
-**目前版本：V0.7.1（新版概念原型，分支待審查）**
+**目前版本：V0.7.2（新版概念原型，分支待審查）**
 
 > 本專案為雄獅旅遊 Product Designer 面試設計作業的獨立概念提案，非酷澎官方產品，亦未代表任何平台正式上線。原型以本機規則模擬 AI 互動。
 
-## 下一版 V0.7.2 文件準備（待開發）
+## V0.7.2 實作與驗收
 
-目前可執行的基底仍為 V0.7.1。V0.7.2 已完成需求討論與文件準備，尚未製作 Prototype、尚未執行新版驗收。待使用者另行指示才建立開發分支、更新畫面版本及測試。
+V0.7.2 已依 15 項定案實作；Node VM 27/27，實際瀏覽器核心流程與四種手機寬度已操作檢查。詳見 [實作與驗收紀錄](docs/V0.7.2-VALIDATION.md)。本機預覽使用 8072 埠。
 
 - [15 項需求與互動規格](docs/V0.7.2-REQUIREMENTS.md)
 - [實作計畫與交接](docs/V0.7.2-IMPLEMENTATION-PLAN.md)
@@ -18,7 +18,7 @@
 - [Notion UX 驗證與迭代](https://app.notion.com/p/43aa89c4f67a8156b316d4557dd96e72)
 - [Notion 簡報 Storyboard](https://app.notion.com/p/43aa89c4f67a8191a934cb3eee4477f0)
 
-以下 V0.7.1 的功能說明、啟動方式及歷史驗證結果保留原狀。V0.7.2 設計規格以以上三份文件為依據。
+V0.7.2 的現行規格以以上三份文件為依據。以下保留設計背景及歷史驗證資料。
 
 ## 1. 設計背景
 
@@ -36,7 +36,7 @@
 | 商品比較 | 手動選取商品，比較總價、每份／每包與單位價格 |
 | 一般購物流程 | 保留列表、排序、篩選、商品詳情及返回清單 |
 
-V0.7.1 依照 [AGENTS.md](./AGENTS.md) 實作三組證據分類（包含無香）、單一新搜尋、材質與代表商品比較、意圖導向價格資訊層級。原有中立 CP 評估、品牌摘要、商品比較及語音入口保留。A/B 基準 V0.6.6 固定於 commit `2412aa7437ecb78b30f3cda11e21bc35345f70ed`。
+歷史 V0.7.1 依照 [AGENTS.md](./AGENTS.md) 實作三組證據分類（包含無香）、單一新搜尋、材質與代表商品比較、意圖導向價格資訊層級。原有中立 CP 評估、品牌摘要、商品比較及語音入口保留。A/B 基準 V0.6.6 固定於 commit `2412aa7437ecb78b30f3cda11e21bc35345f70ed`。
 
 ## 3. 本機啟動
 
@@ -46,12 +46,12 @@ V0.7.1 依照 [AGENTS.md](./AGENTS.md) 實作三組證據分類（包含無香�
 git clone https://github.com/u7001/coupang-decision-prototype.git
 cd coupang-decision-prototype
 git switch prototype/v0.7.1
-python -m http.server 8066 --bind 127.0.0.1 --directory dist
+python -m http.server 8072 --bind 127.0.0.1 --directory dist
 ```
 
 若系統的 Python 3 指令為 `python3`，請將最後一行的 `python` 改為 `python3`。
 
-開啟 [http://127.0.0.1:8066/](http://127.0.0.1:8066/) 即可操作。建議使用瀏覽器手機裝置模式（例如 390px），以接近實際手機購物情境。儲存庫為私人專案時，clone 需要相應的 GitHub 存取權限。
+開啟 [http://127.0.0.1:8072/](http://127.0.0.1:8072/) 即可操作。建議使用瀏覽器手機裝置模式（例如 390px），以接近實際手機購物情境。儲存庫為私人專案時，clone 需要相應的 GitHub 存取權限。
 
 ## 4. 操作展示
 
@@ -93,7 +93,7 @@ coupang-decision-prototype/
 
 Notion 為設計決策紀錄；GitHub 為程式碼與實作規格來源。Notion 文件需具備對應存取權限。
 
-本版本可執行 `node tests/regression.cjs` 重現 27 項 Node VM 模擬 DOM／語意、狀態、資料完整性與 HTML 輸出斷言（27/27 通過）；不需安裝套件。`node --check dist/shop.js` 與 `node --check dist/catalog.js` 也已通過。本次環境 Chromium wrapper 存在但真正瀏覽器執行檔缺失，因此尚未檢驗 320/375/390/430px、實機鍵盤／語音、慢速裝置與真人信心。下一輪將依相同商品資料比較 V0.6.6 與新版，以站內決策完成率、決策時間、詳情往返、跨平台查詢與決策信心作驗證。AI 模擬與程式檢查不能取代真人易用性測試；尚未取得可宣稱效率或信心提升的真人成效。
+歷史 V0.7.1 可執行 `node tests/regression.cjs` 重現 27 項 Node VM 模擬 DOM／語意、狀態、資料完整性與 HTML 輸出斷言（27/27 通過）；不需安裝套件。`node --check dist/shop.js` 與 `node --check dist/catalog.js` 也已通過。本次環境 Chromium wrapper 存在但真正瀏覽器執行檔缺失，因此尚未檢驗 320/375/390/430px、實機鍵盤／語音、慢速裝置與真人信心。下一輪將依相同商品資料比較 V0.6.6 與新版，以站內決策完成率、決策時間、詳情往返、跨平台查詢與決策信心作驗證。AI 模擬與程式檢查不能取代真人易用性測試；尚未取得可宣稱效率或信心提升的真人成效。
 
 ## 7. 資料與限制
 
