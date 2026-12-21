@@ -1,45 +1,66 @@
 const bar=el('bar'),page=el('page'),dock=el('dock'),sheet=el('sheet')
 const brands={}
 const sortNames={default:'預設順序',asc:'價格低到高',desc:'價格高到低'}
-const units={price:'總價',bag:'每份',unit:'每公斤'}
-const topics={'低粉塵':/粉塵|粉尘/,'凝結力':/凝結|凝结|結團/,'除臭':/除臭|臭味(?!滾|滚)/}
+const units={price:'總價',bag:'每包／份',unit:'每公斤／L'}
+const topics={'低粉塵':/粉塵|粉尘/,'凝結力':/凝結|凝结|結團/,'除臭':/除臭|臭味(?!滾|滚)/,'無香':/無香|无香|不加香|不含香|沒有香味|不要(?:有)?香味/}
 for(const p of additions)brands[p.id]=p.brand
-const blank=()=>({session:crypto.randomUUID(),priority:'',view:'home',q:'',brand:'',type:'',max:'',sort:'default',prefs:[],metric:'price',showUnits:false,selected:[],notice:'',learn:false,unknown:false,y:0})
-let s=history.state||blank()
+const blank=()=>({session:crypto.randomUUID(),priority:'',view:'home',q:'',brand:'',type:'',max:'',sort:'default',prefs:[],conflict:null,dismissed:'',value:false,advice:false,priceIntent:false,priceSearch:false,metric:'price',showUnits:false,selected:[],notice:'',learn:false,unknown:false,unresolved:[],y:0})
+let s=history.state?{...blank(),...history.state}:blank()
 history.scrollRestoration='manual'
 const btn=(a,t,c='small')=>`<button type="button" class="${c}" data-act="${esc(a)}">${esc(t)}</button>`
-const source='<p class="source-footer">V0.6.6 · 酷澎商品資料，價格與評價非即時。</p>'
-function recommend(){return !s.unknown&&!s.learn&&(s.prefs.length>0||s.value||s.advice||s.showUnits||s.priceSearch&&s.max!==''||s.priceIntent)}
-function score(p){
- let n=0
- for(const k of s.prefs){
-  const weight=s.priority===k?4:1
-  const note=experience(p,k)
-  if(note){
-   const mixed=p.id==='tofu'||(p.id==='best'&&k==='低粉塵')
-   n+=weight*(mixed?1:3)
-  }else if(claim(p,k))n+=weight*1.5
+const source='<p class="source-footer">V0.7.3 · 酷澎商品資料，價格與評價非即時。</p>'
+function recommend(){return Boolean(s.view!=='all'&&!s.learn&&(s.unknown||s.conflict||s.prefs.length>0||s.value||s.advice||s.showUnits||s.priceSearch||s.priceIntent||s.brand||s.type||s.types))}
+// Coverage is a count of available relevant evidence, NOT a quality score.
+function fragrance(p){
+ const label=(p.flavor||'').split(' · ')[0]
+ return /^(原味|綠茶清香|炭培烏龍|原味奶香|爽身粉細砂|無香|爽身粉香|無香款|清香味|綠茶)$/.test(label)?label.replace('爽身粉細砂','爽身粉'):''
+}
+function scent(p){
+ // Existing SKU flavor labels only: no inference that 原味 or an ingredient name is unscented.
+ const f=fragrance(p)
+ return /無香|无香|無香精/.test(f)?'match':/清香|奶香|爽身粉|香味/.test(f)?'mismatch':'unknown'
+}
+function evidenceState(p,k){return k==='無香'?scent(p):claim(p,k)||experience(p,k)?'match':'unknown'}
+function coverage(p){return s.prefs.filter(k=>evidenceState(p,k)==='match').length}
+function matchGroup(p){const states=s.prefs.map(k=>evidenceState(p,k));return states.includes('mismatch')?'mismatch':states.every(x=>x==='match')?'match':'unknown'}
+const groupLabels={match:'符合需求（有標示或證據）',unknown:'待確認（部分或未知）',mismatch:'不符合需求'}
+function evidenceGroup(p){return groupLabels[matchGroup(p)]}
+const groupOrder={match:0,unknown:1,mismatch:2}
+function moneySpan(lo,hi){return lo===hi?money(lo):money(lo)+'～'+money(hi)}
+function scopeName(){return [s.brand,s.type,s.max!==''?money(+s.max)+' 以下':''].filter(Boolean).join('・')||'貓砂'}
+function summaryContent(items){
+ if(s.conflict)return '<p role="status">'+esc(s.conflict.text.split('。')[0])+'。請調整上方搜尋條件。</p>'
+ if(s.unknown){const known=prefKeys(s.q);return '<p role="status">'+(known.length?'已理解'+esc(known.join('、'))+'需求，但':'目前')+'無法確認這項需求，請調整上方搜尋條件。</p>'}
+ if(!items.length)return '<p role="status">目前沒有符合'+esc(scopeName())+'及已知需求的商品，請調整上方搜尋條件。</p>'
+ if(s.advice&&s.brand){
+  const keys=Object.keys(topics).filter(k=>items.some(p=>claim(p,k)||experience(p,k)))
+  return '<p role="status">'+esc(s.brand)+'目前找到 '+items.length+' 款商品。'+(keys.length?'商品說明涵蓋'+esc(keys.join('、'))+'。':'')+'尚無核實的同規格使用心得。'+(s.showUnits?' '+esc(quote(items)):'')+(items.length===1?' 如需其他選擇，可調整上方搜尋。':'')+'</p>'
  }
- return n
+ if(s.value)return '<p role="status">已整理 '+items.length+' 款商品的規格、價格與相關特性，供你比較成本及使用需求；實際使用效果仍需核對。</p>'
+ if(s.unresolved.length)return '<p role="status">先依'+esc(s.prefs.join('、'))+'相關商品說明整理 '+items.length+' 款。'+esc(s.unresolved.join('、'))+'請以商品詳細標示為準，也可調整上方搜尋。</p>'
+ if(s.prefs.length)return '<p role="status">根據你的需求，我們找到 '+items.length+' 款具有'+esc(s.prefs.join('、'))+'相關資訊的貓砂。'+(items.some(p=>coverage(p)<s.prefs.length)?' 部分商品僅有其中一項資訊。':'')+(s.showUnits?' '+esc(quote(items)):'')+(items.length===1?' 如需其他選擇，可調整上方搜尋。':'')+'</p>'
+ if(s.priceIntent||s.priceSearch||s.showUnits)return '<p role="status">找到 '+items.length+' 款相關商品。'+esc(quote(items)||'依已知總價與規格整理。')+(items.length===1?' 如需其他選擇，可調整上方搜尋。':'')+'</p>'
+ return '<p role="status">根據你的搜尋，找到 '+items.length+' 款相關貓砂。</p>'
 }
 function intro(items){
- if(!recommend())return s.unknown?'':`<div class="headrow"><h1>${s.brand||s.type||s.max!==''?'搜尋結果':'全部貓砂'}</h1>${s.brand||s.type||s.max!==''?allLink():''}</div>`
- const msg=items.length?'根據你的搜尋，我們為你找到 '+items.length+' 款相關貓砂。':'目前找不到符合你需求的貓砂。'
- return `<div class="intro"><h1>為你挑選</h1><p role="status">${msg}</p><div style="text-align:right">${allLink()}</div></div>`
+ if(s.learn)return '<div class="headrow"><h1>貓砂種類差異</h1>'+allLink()+'</div>'
+ if(!recommend())return '<div class="headrow"><h1>'+ (s.brand||s.type||s.max!==''?'搜尋結果':'全部貓砂')+'</h1>'+ (s.brand||s.type||s.max!==''?allLink():'')+'</div>'
+ return '<div class="intro"><div class="decision-overview" aria-label="決策摘要">'+summaryContent(items)+'</div><div class="headrow"><h1>為你挑選</h1>'+allLink()+'</div></div>'
 }
 function allLink(){return `<a href="#all" data-act="all" class="see">查看全部貓砂 ›</a>`}
 function criteria(){return JSON.stringify([s.brand,s.type,s.max,s.prefs])}
 
 function list(){
- const items=Object.values(products).filter(p=>!s.unknown&&(!s.brand||(s.brand==='輕植系'?p.name.includes('輕植系'):brands[p.id]===s.brand))&&(!s.type||s.type===p.type)&&(s.max===''||p.price!=null&&p.price<=Number(s.max)))
-
- if(recommend()&&s.prefs.length){
-  const matched=items.filter(p=>score(p)>0)
-  if(s.sort==='default')matched.sort((a,b)=>score(b)-score(a))
-  items.splice(0,items.length,...matched)
- }else if(s.sort==='default'&&s.value)items.sort((a,b)=>(a.unit??Infinity)-(b.unit??Infinity))
-
- if(s.sort!=='default')items.sort((a,b)=>a.price==null?Number(b.price!=null):b.price==null?-1:(a.price-b.price)*(s.sort==='asc'?1:-1))
+ const items=Object.values(products).filter(p=>!s.unknown&&!s.conflict&&(!s.brand||(s.brand==='輕植系'?p.name.includes('輕植系'):brands[p.id]===s.brand))&&(!s.type||s.type===p.type)&&(!s.types||s.types.includes(p.type))&&(s.max===''||p.price!=null&&p.price<=Number(s.max)))
+ if(s.sort!=='default')items.sort((a,b)=>(s.prefs.length?groupOrder[matchGroup(a)]-groupOrder[matchGroup(b)]:0)||(a.price==null?Number(b.price!=null):b.price==null?-1:(a.price-b.price)*(s.sort==='asc'?1:-1)||a.rank-b.rank))
+ else if(recommend()&&s.prefs.length)items.sort((a,b)=>{
+   // Only an explicitly requested priority may alter the ordering of evidence.
+   const priority=s.prefs.includes(s.priority)?Number(Boolean(claim(b,s.priority)||experience(b,s.priority)))-Number(Boolean(claim(a,s.priority)||experience(a,s.priority))):0
+   return priority||groupOrder[matchGroup(a)]-groupOrder[matchGroup(b)]||coverage(b)-coverage(a)||a.rank-b.rank
+ })
+ if(recommend()&&s.prefs.length)return items.filter(p=>matchGroup(p)!=='mismatch'&&coverage(p)>0&&(!s.prefs.includes('無香')||scent(p)==='match'))
+ if(recommend()&&!s.value&&!s.advice&&!s.brand&&(s.priceIntent||s.showUnits))return items.filter(p=>p.price!=null)
+ // CP value alone never imposes a price or quality ranking.
  return items
 }
 function save(){history.replaceState(s,'')}
@@ -47,39 +68,99 @@ function go(next,url){
  s.y=scrollY;save();s={...next,y:0};history.pushState(s,'',url);render()
 }
 function update(){s.y=0;save();render()}
+const topicMatch=(q,k)=>k==='無香'?topics[k].test(q):k==='低粉塵'?/粉塵|粉尘|揚塵|粉末|灰塵|飛粉/.test(q):k==='凝結力'?/凝結|凝结|結團|散開|散掉|不結塊|結塊/.test(q):/除臭|臭味(?![滾滚])|異味|好臭|尿味|很臭|太臭|消臭/.test(q)
+const prefKeys=q=>Object.keys(topics).filter(k=>topicMatch(q,k))
 function parse(q){
- if(/飼料|饲料|罐頭|罐头/.test(q))return false
- const pref=Object.keys(topics).filter(k=>topics[k].test(q))
- if(/揚塵|粉末|灰塵|飛粉/.test(q)&&!pref.includes('低粉塵'))pref.push('低粉塵')
- if(/散開|散掉|不結塊|結塊/.test(q)&&!pref.includes('凝結力'))pref.push('凝結力')
- if(/異味|好臭|尿味|很臭|太臭|消臭/.test(q)&&!pref.includes('除臭'))pref.push('除臭')
+ // A clarification is transactional: asking a question must not mutate any other active constraints.
+ const original=s;s={...s,prefs:[...s.prefs],selected:[...s.selected]}
+ const valid=parseDraft(q)
+ if(!valid){s=original;return false}
+ if(s.conflict){s={...original,conflict:s.conflict,dismissed:''};return true}
+ s.unknown=false
+ return true
+}
+function parseDraft(q){
+ q=q.normalize('NFKC').replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1')
+ const additionalNeeds=[['抗菌認證',/抗菌認證|抗菌认证|抗菌率/,true],['黏腳',/不(?:會)?(?:沾黏|沾粘|黏|粘|沾)(?:貓|猫)?腳|不帶砂|不沾底/,false],['生物分解',/生物分解|生物降解/,false]]
+ const unresolved=additionalNeeds.filter(([,re])=>re.test(q))
+ if(unresolved.length&&(!prefKeys(q).length||unresolved.some(([,re,hard])=>hard)||/必須|一定要|不得|必要條件|非.*不可/.test(q)))return false
+ s.unresolved=unresolved.map(([label])=>label)
+ if(/飼料|饲料|罐頭|罐头|藍鑽|凱優|汪喵星球|木屑砂/.test(q))return false
  const brand=/輕植系|植系/.test(q)&&!/doter|plant/i.test(q)?'輕植系':/鐵鎚|鐵槌|arm.*hammer/i.test(q)?'ARM & HAMMER':/lion|獅王/i.test(q)?'獅王':/feed storehouse|飼糧倉/i.test(q)?'飼糧倉':/kaojing/i.test(q)?'高精寵物':/odout|臭味滚/i.test(q)?'臭味滾':Object.values(brands).find(b=>q.toLowerCase().replace(/\s/g,'').includes(b.toLowerCase().replace(/\s/g,'')))||''
- const budget=q.match(/(?:預算|预算|低於|不超過|最多)\s*[$＄]?\s*(\d+)/)||q.match(/(\d+)\s*元?\s*(?:以下|以內|以内)/)
- const learn=/種類|材質|矿砂.*豆腐|礦砂.*豆腐|豆腐.*[礦矿]砂/.test(q)
- const type=learn?'':/茶米砂|茶葉砂/.test(q)?'茶米砂':/混合|三合一/.test(q)?'混合砂':/豆腐/.test(q)?'豆腐砂':/[礦矿]砂|球砂/.test(q)?'礦砂':''
- const clear=/不用管價格|不限價格|取消預算|不限預算|移除預算|不限制價格/.test(q)
- const sort=/高到低|貴.*便宜|降序/.test(q)?'desc':/低到高|便宜|升序|低價/.test(q)?'asc':/綜合排序/.test(q)?'default':''
+ const caps=[...q.matchAll(/(?:預算|预算)?\s*(?:不能超過|不能超过|不得超過|不可以超過|不超過|不超过|不高於|最多|上限|低於|低于|小於|小于|預算|预算)\s*(?:NT\$|NTD|新台幣|台幣|\$)?\s*(\d+(?:\.\d+)?)/gi),...q.matchAll(/(\d+(?:\.\d+)?)\s*元?\s*(?:以下|以內|以内)/g)]
+ const budget=caps.length?[null,Math.min(...caps.map(m=>Number(m[1])))]:null
+ const lower=q.match(/(?:至少|最低|高於)\s*[$＄]?\s*(\d+)/)||q.match(/(\d+)\s*元?\s*以上/)
+ const learn=/種類|材質差異|材質比較|矿砂.*豆腐|礦砂.*豆腐|豆腐.*[礦矿]砂/.test(q)&&!/只看|只要|不要|改成|換成|或者|或|且|一定要/.test(q)
+ const types=[['茶米砂',/茶米砂|茶葉砂/],['混合砂',/混合|三合一/],['豆腐砂',/豆腐/],['礦砂',/[礦矿]砂|球砂/]].filter(([,re])=>re.test(q)).map(([k])=>k)
+ const type=learn?'':types[0]||''
+ const clear=/不用管價格|不限價格|取消預算|不限預算|移除預算|不限制價格|不要預算|不在意價格/.test(q)
+ const clearPrefs=/清除品質偏好|不限品質|不考慮品質/.test(q)
+ const clearType=/不限材質|所有材質|移除材質|取消材質/.test(q),clearBrand=/不限品牌|所有品牌|移除品牌|取消品牌/.test(q)
+ const cp=/cp\s*值|性價比/i.test(q), advice=/推薦|好嗎|怎麼選|哪款好|使用心得|評價/.test(q)
+ // An explicit CP value query alone must remain neutral.
+ const sort=/高到低|貴.*便宜|降序/.test(q)?'desc':/低到高|便宜|升序|低價|價格優先/.test(q)&&(!cp||/價格優先|低到高/.test(q))?'asc':/綜合排序|取消排序/.test(q)?'default':''
  const metric=/每份|每包|單包|一包/.test(q)?'bag':/每公斤|每kg|單位價/i.test(q)?'unit':/總價|多少錢|價格|价格/.test(q)?'price':''
- if(/藍鑽|凱優|汪喵星球|木屑砂/.test(q))return false
- const cp=/cp\s*值|性價比/i.test(q)
- if(!(pref.length||brand||budget||learn||type||clear||sort||metric||cp||/推薦|好嗎|怎麼選|哪款好|使用心得|貓砂|猫砂|不限品牌|所有品牌|不限材質|所有材質/.test(q)))return false
- if(/不限品牌|所有品牌/.test(q))s.brand=''
- if(/不限材質|所有材質/.test(q))s.type=''
- if(/推薦|好嗎|怎麼選|哪款好|使用心得/.test(q))s.advice=true
- if(cp)s.value=true; if(budget)s.priceSearch=true
- if(sort)s.priceIntent=sort==='asc'
- if(clear)s.priceIntent=false
- if(brand)s.brand=brand
- if(type)s.type=type
- if(budget)s.max=String(Number(budget[1]))
- if(sort){s.sort=sort;s.priority=''}
- if(metric){s.metric=metric;s.showUnits=true}
- if(clear){s.max='';s.sort='default';s.metric='price';s.showUnits=false}
+ const pref=prefKeys(q)
+ if(!pref.length&&!brand&&!budget&&!lower&&!learn&&!type&&!cp&&!advice&&!sort&&!metric&&!clear&&!clearPrefs&&!clearType&&!clearBrand&&!/^(?:想找|找|我要|我想要|想要|看|搜尋)?\s*(?:貓砂|猫砂)\s*$/.test(q))return false
+ if(!(pref.length||brand||budget||lower||learn||type||clear||clearPrefs||clearType||clearBrand||sort||metric||cp||advice||/貓砂|猫砂/.test(q)))return false
+ // Do not turn a contradictory instruction into a silently changed hard limit.
+ if((types.length>1&&!learn&&!/改成|換成|或者|或/.test(q))||(lower&&budget&&+lower[1]>+budget[1])){
+   s.conflict={kind:'limits',text:'你指定的材質或價格範圍互相衝突，請選擇要保留的單一限制。目前不套用矛盾限制。',options:types.map(t=>'只看'+t).concat(budget?['預算 '+budget[1]+' 元以下']:[])};s.dismissed='';return true
+ }
+ if(types.length>1&&/或者|或/.test(q)&&!learn)s.types=types
+ if(/自動貓砂盆|自動砂盆|孕婦|幼貓專用|抗菌率|無塵率|未知規格|可食用|可沖馬桶/.test(q))return false
+ if(lower){s.conflict={kind:'price',text:'此原型只支援總價上限；請直接設定上限或清除預算。目前不套用矛盾限制。',options:['取消預算','500 元以下']};s.dismissed='';return true}
+ s.conflict=null;s.dismissed=''
+ if(clearBrand)s.brand='';else if(brand){
+   if(/(?:不要|移除|取消|不看)\s*(?:臭味滾|臭味滚|pidan|doter|貓砂王|獅王|飼糧倉|高精寵物|鐵鎚)/i.test(q)){
+     if(s.brand===brand)s.brand='';else{s.conflict={kind:'brand',text:'此原型支援指定品牌，不會以排除指定品牌的要求反向套用品牌限制。可選擇不限品牌或指定其他品牌。',options:['不限品牌']};return true}
+   }else s.brand=brand
+ }
+ if(clearType)s.type='';else if(type){
+   if(/(?:不要|移除|取消|不看)\s*(?:豆腐砂|礦砂|混合砂|茶米砂)/.test(q)){
+      if(s.type===type)s.type='';else{s.conflict={kind:'type',text:'此原型支援指定材質，不會將排除材質反向當成指定材質。請選擇想看的材質。',options:['不限材質',...['豆腐砂','礦砂','混合砂','茶米砂'].filter(x=>x!==type).map(x=>'只看'+x)]};return true}
+   }else s.type=s.types?'':/改成|換成/.test(q)?prefKeys(q).length?type:types.at(-1):type
+ }
+ if(advice)s.advice=true
+ if(cp)s.value=true
+ if(budget){s.max=String(Number(budget[1]));s.priceSearch=true}
+ if(sort){s.sort=sort;s.priceIntent=sort==='asc';s.priority=''}
+ if(metric&&!clear){s.metric=metric;s.showUnits=true}
+ if(clear){s.max='';s.priceSearch=false;s.priceIntent=false;s.sort='default';if(s.priority==='總價')s.priority=''}
  s.learn=learn
- s.prefs=/移除|不用考慮|不在意|不用管/.test(q)?s.prefs.filter(k=>!pref.includes(k)):[...new Set([...s.prefs,...pref])]
- if(clear&&s.priority==='總價')s.priority=''
- if(pref.length===1&&/最在意|優先|最重要/.test(q))s.priority=pref[0]
- s.notice=cp?'品質證據不足，無法判定哪款 CP 值最高。可選取商品比較。':clear?'已取消預算及價格排序。':sort?'已切換為'+sortNames[sort]+'。':''
+ if(clearPrefs)s.prefs=[]
+ // Parse clauses separately. A negative clause must not negate a subsequent positive clause.
+ const clauses=q.split(/[，,、。；;]|但是|但|而是/).map(x=>x.trim()).filter(Boolean)
+ const requested=new Map()
+ const mark=(k,add)=>{
+   if(requested.has(k)&&requested.get(k)!==add){
+     s.conflict={kind:'quality',text:'你同時提出要與不要「'+k+'」，請確認；目前不套用矛盾限制。',options:[k+'貓砂','貓砂']};return false
+   }
+   requested.set(k,add);return true
+ }
+ for(const c of clauses){
+   const replaceMatch=c.match(/(.*?)(?:改成|換成)(.*)/)
+   if(replaceMatch){
+     const before=prefKeys(replaceMatch[1]),after=prefKeys(replaceMatch[2])
+     if(after.length){
+       if(before.length){for(const k of before)if(!after.includes(k)&&!mark(k,false))return true}
+       else if(s.prefs.length===1){if(!after.includes(s.prefs[0])&&!mark(s.prefs[0],false))return true}
+       else if(s.prefs.length>1){s.conflict={kind:'replace',text:'你想將哪一項品質需求改成「'+after.join('、')+'」？請輸入完整需求。',options:s.prefs.map(k=>'把'+k+'改成'+after.join('、'))};return true}
+       for(const k of after)if(!mark(k,true))return true
+       continue
+     }
+   }
+   // Match removal only in the current clause. "不結塊" is a product pain point, not a cancellation.
+   const remove=/移除|取消|不必|不需要|不用考慮|不在意|不用管|不要|不要求/.test(c)
+   for(const k of prefKeys(c))if(!mark(k,k==='無香'&&/不要香味|不要有香味/.test(c)?true:!remove))return true
+ }
+ for(const [k,add] of requested){if(add&&!s.prefs.includes(k))s.prefs.push(k);else if(!add)s.prefs=s.prefs.filter(x=>x!==k)}
+ // Clear explicit priority when the corresponding preference was removed.
+ if(s.priority&&!s.prefs.includes(s.priority)&&s.priority!=='總價')s.priority=''
+ const priorityClause=clauses.find(c=>/最在意|優先|最重要/.test(c)&&prefKeys(c).length===1)
+ if(priorityClause&&s.prefs.includes(prefKeys(priorityClause)[0])){s.priority=prefKeys(priorityClause)[0];s.sort='default';s.priceIntent=false}
+ if(/取消.*優先|都重要|不分優先/.test(q))s.priority=''
+ s.notice=clear?'已取消預算限制與價格排序。':sort?'已切換為'+sortNames[sort]+'。':''
  return true
 }
 function search(q){
@@ -90,16 +171,16 @@ function search(q){
  go(next,'#results')
 }
 function searchForm(q=''){
- return `<form id="search" class="searchform"><label class="inputbox"><input type="search" id="query" aria-label="搜尋商品" placeholder="搜尋貓砂、品牌或需求" value="${esc(q)}" required></label><button class="primary">搜尋</button></form>`
+ return '<form id="search" class="searchform"><label class="inputbox"><input type="search" id="query" aria-label="搜尋商品" placeholder="搜尋貓砂、品牌或需求" value="'+esc(q)+'" required></label><button class="primary">搜尋</button></form>'
 }
 function home(){
- bar.innerHTML='<div class="head"><div class="brand"><span class="mark">選</span>貓砂選購助手</div><span class="version">V0.6.6</span></div>'
+ bar.innerHTML='<div class="head"><div class="brand"><span class="mark">選</span>貓砂選購助手</div><span class="version">V0.7.3</span></div>'
  page.innerHTML=`<div class="layout"><section class="panel"><h1>想找哪種貓砂？</h1><br>${searchForm()}<h3>試試這些搜尋</h3><div class="row">${['貓砂','低粉塵、凝結力好的貓砂','貓砂盆的尿味很重','低粉塵貓砂','臭味滾','豆腐砂','500 元以下的貓砂','混合砂','貓砂王','貓砂種類差異'].map(q=>btn('search:'+q,q,'chip')).join('')}</div></section>${source}</div>`
 }
 const opt=(map,value)=>Object.entries(map).map(([k,v])=>`<option value="${k}" ${value===k?'selected':''}>${v}</option>`).join('')
 function chips(){
  const fields={brand:s.brand,type:s.type,max:s.max!==''?money(+s.max)+' 以下':''}
- return Object.entries(fields).filter(([,v])=>v).map(([k,v])=>btn('remove:'+k,v+' ×','chip')).join('')
+ return Object.entries(fields).filter(([,v])=>v).map(([k,v])=>btn('remove:'+k,v+' ×','chip')).join('')+s.prefs.map(k=>btn('pref:'+k,k+' ×','chip')).join('')
 }
 const productImages = {
   "1": "photo-1.jpg",
@@ -120,150 +201,116 @@ function picture(p,large=false){
 }
 
 
-function cardPrice(p){if(p.price==null)return ''
- return '<div class="pair"><span class="price">'+money(p.price)+'</span><span class="unit">'+(p.unit==null?money(p.liter)+'/L':money(p.unit)+'/kg')+'</span></div>'+(p.offer?'<span class="tag warn">'+p.offer+'</span>':'')
+function cardPrice(p,full=false){
+ const unit=p.unit!=null?money(p.unit)+'/kg':p.liter!=null?money(p.liter)+'/L':''
+ const offer=(p.offer||'').replace(/WOW\s*會員(?:優惠券)?\s*/g,'').trim()
+ const extra=(full||s.showUnits&&s.metric==='bag')&&p.bag!=null?'<div class="unit">'+money(p.bag)+' / '+esc(p.qty)+'</div>':''
+ return '<div class="pair"><strong class="price">'+(p.price==null?'價格待核對':money(p.price))+'</strong>'+(unit?'<span class="unit">'+unit+'</span>':'')+'</div>'+(offer?'<span class="tag warn">'+esc(offer)+'</span>':'')+extra
 }
-function price(p){return p.price==null?'': cardPrice(p)+'<div class="unit">'+money(p.bag)+' / '+p.qty+'</div>'}
+function price(p){return cardPrice(p,true)}
 function focusKeys(all=false){
- const keys=all||!s.prefs.length?[...new Set([...s.prefs,...Object.keys(topics)])]:[...s.prefs]
+ const keys=all||!s.prefs.length?[...new Set([...s.prefs,'低粉塵','凝結力','除臭'])]:[...s.prefs]
  return keys.sort((a,b)=>Number(b===s.priority)-Number(a===s.priority))
 }
-function priorityBox(){
- if(s.prefs.length<2)return ''
- const opts=[...s.prefs,'總價','都重要']
- return `<div class="priority"><b>最在意哪一項？</b> <span class="tiny muted">可略過</span><div class="chips">${opts.map(k=>`<button class="chip" data-act="priority:${k}" aria-pressed="${s.priority===k}">${k}</button>`).join('')}</div><div class="unit">${s.priority==='總價'?'依標示總價排序，未含運費。':s.priority&&s.priority!=='都重要'?s.sort==='default'?'優先考量相關心得與商品說明。':'保留手動排序，先顯示你在意的資訊。':'優先項目會顯示在商品卡和比較摘要。'}</div></div>`
-}
-function experience(p,k){return p.evidence?facts[p.id][k]:p.notes?.[k]}
-function claim(p,k){return p.evidence?null:facts[p.id]?.[k]}
+// All 12 product snapshots lack an independently matched individual review.
+// The prior 3,139-count ODOUT screenshot is not verified for the current SKU.
+function experience(p,k){return p.verifiedReviews===true?p.notes?.[k]:null}
+function claim(p,k){return k==='無香'&&scent(p)==='match'?'規格標示：'+fragrance(p):facts[p.id]?.[k]||null}
 function evidenceLine(p,k,full=false){
+ if(k==='無香'){const state=scent(p);return `<div class="finding"><b>無香</b> <span class="tag">${state==='match'?'規格標示符合':state==='mismatch'?'規格標示有香':'待確認'}</span> ${esc(fragrance(p)||'未標示香味')}${state==='unknown'?'；未確認是否無香。':''}</div>`}
  const user=experience(p,k),ad=claim(p,k)
- if(!user&&!ad)return ''
- if(!full){const brief=user||(ad?(/^(商品|通路|品牌|標示)/.test(ad)?ad:'商品標示'+ad):'缺少相關資料');return '<div class="finding"><b>'+k+'</b> '+brief+'</div>'}
- const text=user?`<span class="tag">${p.year?p.year+' 心得':'個別評論'}</span> ${user}`:''
- const spec=ad?`<span class="tag">商品宣稱</span> ${ad}`:''
- return `<div class="finding"><b>${k}</b> ${text||spec||'缺少相關資料'}${full&&user&&ad?'<br>'+spec:''}${full&&!user&&ad?' 尚無個別心得。':''}</div>`
+ const text=user?`<span class="tag">個別使用心得</span> ${esc(user)}`:''
+ const spec=ad?`<span class="tag">商品宣稱</span> ${esc(ad)}`:''
+ return `<div class="finding"><b>${esc(k)}</b> ${text||spec||'目前缺少相關資料'}${full&&user&&ad?'<br>'+spec:''}${full&&!user&&ad?' 尚無核對到此規格的個別心得。':''}</div>`
+}
+function conditionalPrice(p){return Boolean(p.member||/首購|會員|優惠券/.test(p.offer||''))}
+function priceContext(p){return `${money(p.price)}${conditionalPrice(p)?'（需符合優惠資格）':''}`}
+function displayEvidence(p,k){
+ const review=experience(p,k), description=claim(p,k)
+ if(review)return '飼主反映：'+review
+ if(!description)return ''
+ return /主打|標示/.test(description)?description:'商品主打：'+description
 }
 function cardNotes(p){
- if(!s.prefs.length){
-  if(!recommend())return ''
-  const k=Object.keys(topics).find(k=>experience(p,k)||claim(p,k))
-  const line=k?evidenceLine(p,k):'<div class="finding"><b>組合規格</b>'+p.spec+(p.bag==null?'':'，每'+p.qty+' '+money(p.bag))+'。</div>'
-  return '<div class="decision-note">'+line+'</div>'
- }
- return `<div class="decision-note">${focusKeys().map(k=>evidenceLine(p,k)).join('')}</div>`
+ if(!recommend()&&!s.learn)return ''
+ const keys=s.prefs.length?focusKeys():s.advice||s.value||s.learn?['低粉塵','凝結力','除臭']:[]
+ const quality=keys.map(k=>{
+  const text=displayEvidence(p,k)
+  return text?'<div class="finding"><b>'+esc(k)+'</b> '+esc(text)+'</div>':''
+ }).join('')
+ return quality?'<div class="decision-note">'+quality+'</div>':''
 }
 function productInfo(p){
  return (p.price==null?'':'酷澎參考價，依售價與規格換算。')+(p.offer?'優惠資格與期限需另確認。':'')+(p.info?'<br><a class="ref" target="_blank" rel="noopener" href="'+p.info+'">酷澎商品說明 ↗</a>':'')
 }
 function concern(p){
  const keys=focusKeys(true)
- const missing=keys.filter(k=>!experience(p,k))
- const caution=p.caution||(p.evidence?'凝結與除臭的回饋有分歧，使用一段時間後也有人觀察到粉末。':'')
- return `<section class="panel"><h2>${s.prefs.length?'你在意的條件':'使用前先了解'}</h2>${keys.map(k=>evidenceLine(p,k,true)).join('')}${caution||missing.length?`<div class="callout"><b>購買前留意</b><br>${caution}${missing.length?'缺少「'+missing.join('、')+'」的個別使用心得。':''}</div>`:''}<h3>商品介紹</h3><p class="sub">${p.name} · ${p.spec}</p></section>`
+ return `<section class="panel"><h2>${s.prefs.length?'你在意的條件':'使用前先了解'}</h2>${keys.map(k=>evidenceLine(p,k,true)).join('')}<p class="footnote">商品宣稱不等於使用效果；缺少資料不代表表現較差。</p><h3>商品介紹</h3><p class="sub">${esc(p.name)} · ${esc(p.spec)}</p></section>`
 }
-function feedback(p){return p.rating==null?'': p.evidence?reviewContent():'<p class="sub">酷澎列有 '+p.rating.toLocaleString()+' 則評價，未附個別評論內文。</p>'}
-const short=p=>'第 '+p.rank+' 款 '+p.brand
+function feedback(p){
+ return `<p class="sub">${p.rating==null?'評價數待核對。':'酷澎列有 '+p.rating.toLocaleString()+' 則評價。'}尚未取得可確認對應此商品規格的個別評論，星級與總數不能直接代表粉塵、凝結或除臭表現。${p.id==='c7'?' 先前 3,139 則評價的截圖尚無法與此 2.8 kg × 5 包規格核對，未引用該評論。':''}</p>`
+}
+const short=p=>p.brand
+function priceRange(items,key,label){
+ const known=items.filter(p=>p[key]!=null)
+ if(!known.length)return `${label}：無可核對資料。`
+ if(known.length===1)return `${label}：僅 ${short(known[0])} 有資料（${money(known[0][key])}），不作高低比較。`
+ const lo=Math.min(...known.map(p=>p[key])),hi=Math.max(...known.map(p=>p[key]))
+ return `${label}：${moneySpan(lo,hi)}，價差 ${money(+(hi-lo).toFixed(2))}。${known.length<items.length?'其餘資料不足。':''}`
+}
 function tradeoff(items){
- const sorted=k=>[...items].sort((a,b)=>a[k]-b[k])
- const byPrice=sorted('price').filter(p=>p.price!=null),byKg=sorted('unit').filter(p=>p.unit!=null)
- const low=byPrice[0],other=byPrice.at(-1),kg=byKg[0]
- const diff=other.price-low.price
- const cash=byPrice.length<items.length?'部分商品未提供價格，無法完整比較。':diff?short(low)+' 總價最低，比 '+short(other)+' 少 '+money(diff)+'。':'各款總價相同。'
- const range=kg?+(byKg.at(-1).unit-kg.unit).toFixed(2):0
- const weight=byKg.length<2?'不足兩款有重量，無法比較每公斤價格。':(range?short(kg)+' 每公斤最低，價差 '+money(range)+'。':'每公斤價格相同。')+(byKg.length<items.length?'容量規格另列。':'')
+ const known=items.filter(p=>p.price!=null).sort((a,b)=>a.price-b.price)
+ const kg=items.filter(p=>p.unit!=null).sort((a,b)=>a.unit-b.unit)
+ const liters=items.filter(p=>p.liter!=null).sort((a,b)=>a.liter-b.liter)
+ const diff=(rows,key,label)=>rows.length>1&&rows[0][key]!==rows.at(-1)[key]?esc(rows[0].brand)+'的'+label+'較低（'+money(rows[0][key])+'）。':''
  const keys=focusKeys()
- const chosen=keys[0]
- const supported=items.filter(p=>experience(p,chosen))
- const insight=s.prefs.length&&s.priority!=='總價'&&supported.length===1?('只有'+short(supported[0])+' 有「'+chosen+'」的個別心得，其他商品無法據此判定優劣。'):s.prefs.length&&s.priority!=='總價'&&!supported.length?'這幾款都缺少「'+chosen+'」的使用心得，無法核對實際表現。':''
- const lines=keys.map(k=>{
-  const withNotes=items.filter(p=>experience(p,k)),only=items.filter(p=>claim(p,k)&&!experience(p,k)),missing=items.filter(p=>!claim(p,k)&&!experience(p,k))
-  return `<div class="finding"><b>${k}</b>${withNotes.map(p=>`<div>${short(p)} · ${p.year||'個別'}心得：${experience(p,k)}</div>`).join('')}${only.length?`<div>${only.map(short).join('、')} 僅有商品宣稱。</div>`:''}${missing.length?`<div>${missing.map(short).join('、')} 缺少資料。</div>`:''}</div>`
- })
- const prices=`<div class="finding"><b>價格</b> ${cash}${weight}</div>`
- if(s.priority==='總價'||!s.prefs.length)lines.unshift(prices)
- else lines.splice(1,0,prices)
- return `<section class="panel intentbox"><h2>差異與取捨</h2>${insight?`<p class="summary">${insight}</p>`:""}${lines.join('')}<p class="footnote">酷澎參考價，未含運，部分需會員或優惠券。每公斤價格不代表使用天數。心得可能來自不同年份與配方。</p></section>`
+ const shared=keys.filter(k=>items.every(p=>claim(p,k)||experience(p,k)))
+ const summary=[diff(known,'price','總價'),diff(kg,'unit','每公斤價格'),diff(liters,'liter','每公升價格'),items.some(conditionalPrice)?'部分價格需符合優惠資格。':'',shared.length?'各款均有'+esc(shared.join('、'))+'相關說明。':'',s.value?'實際使用成本仍需使用量與耐用資料。':''].filter(Boolean).join('')
+ return '<section class="compare-summary"><h3>差異摘要</h3><p>'+ (summary||'可依商品規格與已知特性比較，部分資訊尚待核對。')+'</p></section>'
 }
-
 function stars(n){
  return '<span class="five" aria-hidden="true" style="--fill:'+Math.max(0,Math.min(100,n*20))+'%">★★★★★</span>'
 }
-function ratingLine(p){if(p.stars==null)return p.rating==null?'':'<div class="unit">'+p.rating.toLocaleString('zh-TW')+' 則評價</div>';return '<div class="unit"><b class="stars">'+stars(p.stars)+' '+p.stars.toFixed(1)+'</b>（'+p.rating.toLocaleString('zh-TW')+'）</div>'}
+function ratingLine(p){if(p.stars==null)return p.rating==null?'<div class="unit">評價待核對</div>':'<div class="unit">'+p.rating.toLocaleString('zh-TW')+' 則評價</div>';return '<div class="unit"><b class="stars">'+stars(p.stars)+' '+p.stars.toFixed(1)+'</b>（'+p.rating.toLocaleString('zh-TW')+'）</div>'}
 function offerNotes(p){return cardNotes(p)}
 function ratingSource(p){return ratingLine(p)}
 function card(p){
  const on=s.selected.includes(p.id)
- return `<article class="prod" data-act="open:${p.id}"><a href="#product/${p.id}" data-act="open:${p.id}">${picture(p)}<div><h3>${p.name}</h3><div class="unit">${p.spec}</div>${cardPrice(p)}${s.metric!=='price'&&p[s.metric]!=null?`<strong class="tag">${units[s.metric]} ${money(p[s.metric])}</strong>`:''}${ratingLine(p)}</div>${offerNotes(p)}</a><div class="actions"><button data-act="select:${p.id}" aria-pressed="${on}">${on?'已加入比較 ✓':'加入比較'}</button>${btn('open:'+p.id,'商品詳情 ›','ghost')}</div></article>`
+ return `<article class="prod" data-act="open:${p.id}"><a href="#product/${p.id}" data-act="open:${p.id}">${picture(p)}<div><h3>${p.name}</h3><div class="unit">${p.spec}</div>${cardPrice(p)}${ratingLine(p)}</div>${offerNotes(p)}</a><div class="actions"><button data-act="select:${p.id}" aria-pressed="${on}">${on?'已加入比較 ✓':'加入比較'}</button>${btn('open:'+p.id,'商品詳情 ›','ghost')}</div></article>`
 }
 function quote(items){
- if(!items.length||s.metric==='price')return ''
- const known=items.filter(p=>p[s.metric]!=null).sort((a,b)=>a[s.metric]-b[s.metric])
- const p=known[0],u=units[s.metric]
- if(!p)return '這些商品僅標容量，無法換算每公斤價格。'
- return `${p.name} ${u} ${money(p[s.metric])}${p.member?'（WOW 會員價）':''}。`+(known.length===1?'只有這款已確認，無法比較高低。':known.length<items.length?`在 ${known.length} 款已確認的價格中最低。`:'清單中最低。')
+ if(!items.length||!s.showUnits)return ''
+ if(s.metric==='bag')return [...new Set(items.filter(p=>p.bag!=null).map(p=>p.qty))].map(q=>priceRange(items.filter(p=>p.qty===q),'bag','每'+q)).join(' ')||'目前無每份價格可核對。'
+ if(s.metric==='unit')return priceRange(items,'unit','每公斤')+' '+priceRange(items,'liter','每公升')+' 重量與容量不可直接比較。'
+ return priceRange(items,'price','整組總價')+' 部分售價需符合優惠資格。'
 }
 function metrics(){
  return `<div class="priceToggle">${Object.keys(units).map(k=>`<button class="small" data-act="unit:${k}" aria-pressed="${s.metric===k}">${units[k]}</button>`).join('')}</div>`
 }
-let manual=''
-function summary(){
- if(s.unknown||s.learn||s.original===criteria())return s.q
- const type=s.type||'貓砂'
- return [...s.prefs,(s.brand||'')+type,s.max!==''?s.max+' 元以下':''].filter(Boolean).join('、')
-}
-function infer(q){
- if(s.unknown)return 'new'
- if(/^(只看|再|幫我|加上|換成|改成|也要|不限|所有|移除|取消|不用)|也要|也想/.test(q))return 'add'
- if(/貓砂|猫砂|飼料|饲料|罐頭|罐头|豆腐砂|混合砂|礦砂|矿砂|臭味滾|貓砂王|獅王|lion|茶米砂|飼糧倉|高精寵物|pidan|doter/i.test(q))return 'new'
- return 'add'
-}
-function mode(){return manual||infer(el('query').value.trim())}
-function refreshMode(){
- const m=mode(),append=m==='add'
- for(const b of bar.querySelectorAll('[data-act^="mode:"]'))b.setAttribute('aria-pressed',String(b.dataset.act==='mode:'+m))
- el('action').textContent=append?'追加':'搜尋'
- el('query').placeholder=append?'例如 500 元以下':'搜尋商品或品牌'
- el('hint').textContent=append?'延續「'+summary()+'」，保留已選商品。':'開新清單，清除原條件與比較選取。'
- el('ideas').hidden=!!el('query').value.trim()
- el('ideas').innerHTML=(append?['低粉塵','凝結力也要好','500 元以下','只看豆腐砂','每包多少錢']:['貓砂','臭味滾','混合砂','貓砂王']).filter(q=>!append||!(s.prefs.some(k=>q.startsWith(k))||(q==='500 元以下'&&s.max==='500')||(q==='只看豆腐砂'&&s.type==='豆腐砂')||(q==='每包多少錢'&&s.metric==='bag'))).map(q=>btn('idea:'+q,q,'chip')).join('')
-}
-function begin(){
- if(s.view!=='results'||!el('choices').hidden)return
- manual=''
- el('query').value=''
- el('choices').hidden=false
- el('query').setAttribute('aria-expanded','true')
- refreshMode()
-}
-function cancel(){
- el('choices').hidden=true
- el('query').value=summary()
- el('query').setAttribute('aria-expanded','false')
- el('query').blur()
- el('action').textContent='搜尋'
-}
-bar.addEventListener('focusin',e=>{if(e.target.id==='query')begin()})
-bar.addEventListener('input',e=>{if(e.target.id==='query')refreshMode()})
-bar.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!e.isComposing&&el('choices')&&!el('choices').hidden){e.preventDefault();cancel()}
-})
-document.addEventListener('pointerdown',e=>{
- if(el('choices')&&!el('choices').hidden&&!bar.contains(e.target))cancel()
-})
-function resultHeader(){
- return `<div class="head">${btn('back','←','back')}<form id="search" class="searchform"><label class="inputbox"><input type="search" id="query" aria-label="搜尋商品或追加需求" autocomplete="off" aria-controls="choices" aria-expanded="false" value="${esc(summary())}"></label><button id="action" class="primary">搜尋</button></form></div>
- <div id="choices" hidden><div class="switch">${btn('mode:add','追加需求')}${btn('mode:new','重新搜尋')}${btn('cancel','取消','ghost small')}</div><p id="hint" role="status" class="sub"></p><div id="ideas" class="chips"></div></div>`
-}
+function summary(){return s.q}
+// Single entry. Focusing or editing does not mutate the current result state.
+function begin(){el('query').focus()}
 
+function resultHeader(){
+ return `<div class="head">${btn('back','←','back')}${searchForm(summary())}</div>`
+}
+function resultCards(items){
+ if(s.learn){
+  const types=['豆腐砂','礦砂','混合砂','茶米砂']
+  const picks=types.map(type=>items.filter(p=>p.type===type).sort((a,b)=>Object.keys(facts[b.id]||{}).length-Object.keys(facts[a.id]||{}).length||a.rank-b.rank)[0]).filter(Boolean)
+  return '<div class="recommend">'+picks.map(p=>'<h3 class="group-heading">'+esc(p.type)+'</h3>'+card(p)).join('')+'</div>'
+ }
+ return '<div class="recommend">'+items.map(card).join('')+'</div>'
+}
 function results(){
- if(s.prefs.length<2||s.priority!=='總價'&&s.priority!=='都重要'&&!s.prefs.includes(s.priority))s.priority=''
  const count=[s.brand,s.type,s.max,...s.prefs].filter(Boolean).length
- const items=list(),tags=chips(),note=[s.notice,quote(items)].filter(Boolean).join(' ')
+ const items=list(),tags=chips()
+ const curated=recommend()
  bar.innerHTML=resultHeader()
- page.innerHTML=`<section class="searchpanel toolbar"><div class="source-meta">酷澎商品 · 共 12 款 · 優惠及評價非即時</div>${intro(items)}${recommend()?'':`<div class="tools"><span class="sub" role="status">${items.length} 件商品</span><select aria-label="排序" id="sort">${opt(sortNames,s.sort)}</select>${btn('filter',count?'篩選 ('+count+')':'篩選')}</div>`}${tags?`<div class="chips">${tags}</div>`:''}${note?`<div role="status" class="summary">${note}</div>`:''}${s.showUnits?metrics():''}</section>
- <div class="layout">${s.learn?learn():''}${items.length?`<div class="recommend">${items.map(card).join('')}</div>`:`<section class="panel empty"><h2>${s.unknown?'目前只支援貓砂搜尋':recommend()?'試試放寬條件':'沒有符合條件的商品'}</h2>${s.max!==''?btn('remove:max','移除預算限制'):''}${recommend()?btn('filter','調整篩選','primary'):btn('all','查看全部貓砂','primary')}</section>`}${source}</div>`
+ const controls=curated||s.learn?'':'<div class="tools"><span class="sub" role="status">'+items.length+' 件商品</span><select aria-label="排序" id="sort">'+opt(sortNames,s.sort)+'</select>'+btn('filter',count?'篩選 ('+count+')':'篩選')+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')
+ page.innerHTML='<section class="searchpanel toolbar">'+intro(items)+controls+'</section><div class="layout">'+(s.learn?learn():'')+(items.length?resultCards(items):!curated?'<p class="sub">沒有符合條件的商品，請調整上方搜尋條件或篩選。</p>':'')+source+'</div>'
  dock.hidden=!s.selected.length
- dock.innerHTML=`<div class="bottom-inner">${s.selected.length?`<button class="compare-action" data-act="compare" ${s.selected.length<2?'disabled':''}>${s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品'}</button>`:''}</div>`
+ dock.innerHTML='<div class="bottom-inner">'+(s.selected.length?'<button class="compare-action" data-act="compare" '+(s.selected.length<2?'disabled':'')+'>'+(s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品')+'</button>':'')+'</div>'
 }
 function show(title,html){
  sheet.innerHTML=`<div class="headrow"><h2 id="caption">${title}</h2>${btn('close','關閉')}</div>${html}`
@@ -271,32 +318,41 @@ function show(title,html){
 }
 function filter(){
  const select=(name,title,values)=>`<label>${title}<select name="${name}">${opt({'':'不限',...Object.fromEntries(values.map(v=>[v,v]))},s[name])}</select></label>`
- show('篩選商品',`<form id="filters">${select('brand','品牌',[...new Set(Object.values(brands))])}${select('type','材質',['豆腐砂','礦砂','混合砂','茶米砂'])}
+ show('篩選商品',`<form id="filters">${select('brand','品牌',[...new Set([...Object.values(brands),'輕植系'])])}${select('type','材質',['豆腐砂','礦砂','混合砂','茶米砂'])}
  <label>總價上限（NT$）<input class="field" name="max" type="number" inputmode="numeric" min="0" placeholder="不限" value="${s.max}"></label>
  <strong>品質偏好</strong><p class="sub">標示依據，不排除缺少資料的商品。</p><div class="row">${Object.keys(topics).map(k=>`<label><input name="pref" type="checkbox" value="${k}" ${s.prefs.includes(k)?'checked':''}> ${k}</label>`).join('')}</div>
  <div class="headrow">${btn('clearForm','清除條件')}<button class="primary">套用篩選</button></div></form>`)
 }
 function detail(p){
- bar.innerHTML=`<div class="head">${btn('back','← 搜尋結果','small')}<b>商品詳情</b><span class="version">V0.6.6</span></div>`
- 
- page.innerHTML=`<div class="layout"><section class="panel">${picture(p,true)}<h1>${p.name}</h1>${price(p)}${ratingSource(p)}
- <div class="metric"><strong>品牌</strong>${brands[p.id]}</div><div class="metric"><strong>材質</strong>${p.type}</div><div class="metric"><strong>規格</strong>${p.spec}</div>
- <p class="footnote">${productInfo(p)}${p.member?'此為 WOW 會員價，需確認資格。':''}</p></section>
- ${concern(p)}<section class="panel"><h2>使用者心得</h2>${feedback(p)}</section>${source}${btn('back','返回搜尋結果','full')}</div>`
+ bar.innerHTML='<div class="head">'+btn('back','← 搜尋結果','small')+'<b>商品詳情</b><span class="version">V0.7.3</span></div>'
+ const keys=focusKeys(true).filter(k=>experience(p,k)||claim(p,k))
+ const relevant=keys.length?'<section class="panel"><h2>'+ (s.prefs.length?'你在意的商品特性':'商品特性')+'</h2>'+keys.map(k=>evidenceLine(p,k,true)).join('')+'</section>':''
+ const info='<section class="panel"><h2>商品資訊</h2><div class="metric"><strong>品牌</strong>'+esc(p.brand)+'</div><div class="metric"><strong>材質</strong>'+esc(p.type)+'</div><div class="metric"><strong>規格</strong>'+esc(p.spec)+'</div>'+(fragrance(p)?'<div class="metric"><strong>香味</strong>'+esc(fragrance(p))+'</div>':'')+(p.offer?'<p class="footnote">'+esc(p.offer.replace(/WOW\s*會員(?:優惠券)?\s*/g,''))+' '+(conditionalPrice(p)?'需符合優惠資格。':'')+'</p>':'')+'<h3>資料來源</h3><p class="footnote">'+productInfo(p)+(p.info?'':' 商品來源連結待核對。')+'</p></section>'
+ page.innerHTML='<div class="layout"><section class="panel">'+picture(p,true)+'<h1>'+esc(p.name)+'</h1>'+price(p)+ratingSource(p)+'</section>'+relevant+'<section class="panel"><h2>使用者心得</h2>'+feedback(p)+'</section>'+info+source+btn('back','返回搜尋結果','full')+'</div>'
 }
 function compare(){
- const items=s.selected.map(id=>products[id])
- show('已選商品比較',tradeoff(items)+items.map(p=>`<section class="panel"><h3>${p.name}</h3>${price(p)}<p class="sub">${p.spec}</p>${btn('select:'+p.id,'移出比較')}</section>`).join(''))
+ const items=s.selected.map(id=>products[id]).filter(Boolean)
+ if(items.length<2)return
+ const rows=[]
+ const row=(label,cell)=>'<tr><th scope="row">'+label+'</th>'+items.map(p=>'<td>'+cell(p)+'</td>').join('')+'</tr>'
+ rows.push(row('總價',p=>p.price==null?'待核對':money(p.price)),row('規格',p=>esc(p.spec)))
+ if(items.some(p=>p.unit!=null))rows.push(row('每公斤',p=>p.unit==null?'—':money(p.unit)))
+ if(items.some(p=>p.liter!=null))rows.push(row('每公升',p=>p.liter==null?'—':money(p.liter)))
+ if(items.some(p=>p.bag!=null))rows.push(row('每份',p=>p.bag==null?'—':money(p.bag)+' / '+esc(p.qty)))
+ for(const k of focusKeys())rows.push(row(esc(k),p=>esc(displayEvidence(p,k)||'尚無資料')))
+ rows.push(row('優惠',p=>esc((p.offer||'—').replace(/WOW\s*會員(?:優惠券)?\s*/g,''))+(conditionalPrice(p)?'<div class="unit">需符合資格</div>':'')))
+ const table='<div class="comparison-scroll"><table class="comparison-table" style="--columns:'+items.length+'"><thead><tr><th scope="col">商品</th>'+items.map(p=>'<th scope="col">'+picture(p)+'<strong>'+esc(p.name)+'</strong>'+btn('select:'+p.id,'移出比較','small')+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'
+ show('已選商品比較',tradeoff(items)+table+'<p class="footnote">價格為參考價，未含運。重量與容量分開比較；每份規格可能不同。商品說明及來源請見詳細頁。</p>')
 }
 function render(){
  sheet.close();dock.hidden=true;dock.innerHTML=''
  if(s.view==='home')home()
- else if(s.view==='results')results()
+ else if(s.view==='results'||s.view==='all')results()
  else detail(products[s.id])
- document.title=(s.view==='home'?'貓砂選購助手':s.view==='results'?s.q+' 搜尋結果':products[s.id].name)+'｜V0.6.6'
+ document.title=(s.view==='home'?'貓砂選購助手':(s.view==='results'||s.view==='all')?s.q+' 搜尋結果':products[s.id].name)+'｜V0.7.3'
  window.scrollTo(0,s.y)
 }
-window.addEventListener('popstate',e=>{const prev=s;s=e.state||blank();if(s.session===prev.session)s.selected=prev.selected;save();render()})
+window.addEventListener('popstate',e=>{const prev=s;s=e.state||blank();if(s.session===prev.session&&(prev.view!=='all'||s.view!=='results')&&(s.view!=='all'||prev.view!=='results'))s.selected=prev.selected;save();render()})
 document.addEventListener('change',e=>{
  if(e.target.id==='sort'){s.sort=e.target.value;if(s.priority==='總價')s.priority='';s.notice='';update()}
 })
@@ -305,16 +361,15 @@ document.addEventListener('submit',e=>{
  const form=e.target
  if(form.id==='filters'){
   const data=new FormData(form)
+  s.view='all'
   for(const k of ['brand','type','max'])s[k]=data.get(k)
-  s.prefs=data.getAll('pref');s.notice='';update();return
+  s.prefs=data.getAll('pref');s.types=null;s.priceSearch=false;s.conflict=null;s.dismissed='';s.notice='';update();return
  }
  const input=el('query'),q=input.value.trim()
- if(s.view==='results'&&(el('choices').hidden||!q)){input.focus();return}
  if(!q)return
  input.blur()
- if(s.view==='home'||mode()==='new')return search(q)
- if(!parse(q))s.notice='未辨識需求，已保留清單。試試「只看豆腐砂」、「每包多少錢」或「價格低到高」。'
- update()
+ return search(q)
+
 })
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]')
@@ -322,10 +377,7 @@ document.addEventListener('click',e=>{
  e.preventDefault()
  const [a,k]=b.dataset.act.split(':')
  switch(a){
- case 'mode':manual=k;refreshMode();el('query').focus();return
- case 'cancel':return cancel()
- case 'idea':el('query').value=k;el('search').requestSubmit();return
- case 'back':if(el('choices')&&!el('choices').hidden)return cancel();return history.back()
+ case 'back':return history.back()
  case 'search':return search(k)
  case 'open':return go({...s,view:'detail',id:k},'#product/'+k)
  case 'filter':return filter()
@@ -350,12 +402,14 @@ document.addEventListener('click',e=>{
   if(s.priority==='總價'){s.beforePrice=s.sort;s.sort='asc'}
   s.notice='';update();return
  case 'unit':s.metric=k;break
- case 'pref':s.prefs=s.prefs.filter(x=>x!==k);break
- case 'remove':s[k]='';break
- case 'all':return go({...blank(),session:s.session,view:'results',q:'貓砂',selected:s.selected},'#all')
- case 'reset':s={...blank(),view:'results',q:'貓砂',selected:s.selected};break
+ case 'pref':s.prefs=s.prefs.filter(x=>x!==k);s.dismissed='';s.conflict=null;break
+ case 'remove':s[k]='';s.conflict=null;s.dismissed='';if(k==='max')s.priceSearch=false;break
+ case 'all':return go({...blank(),session:s.session,view:'all',q:'貓砂',selected:[...s.selected]},'#all')
+ case 'reset':return search('貓砂')
  default:return
  }
  s.notice='';update()
 })
 save();render()
+
+

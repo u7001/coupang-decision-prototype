@@ -1,6 +1,5 @@
-const reviews=[{date:'2026/11/16',star:5,themes:['凝結力','除臭','粉塵'],text:'除臭、凝結力佳，但使用一段時間後底部會碎成粉末。'},{date:'2026/10/29',star:4,themes:['凝結力','除臭'],text:'偏好無香豆腐砂；貓咪接受度高，但凝結與除臭表現中等。'},{date:'2026/11/12',star:5,themes:['配送'],text:'主要肯定物流配送迅速與服務。'}];
+// Product snapshots. The older ODOUT 3,139-count review excerpt does not match the current verified SKU; not used in this version.
 const el=id=>document.getElementById(id),money=n=>n==null?'待核對':'NT$'+(Number.isInteger(n)?n.toLocaleString('zh-TW'):n.toFixed(2)),esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function reviewContent(){return '<p class="sub">臭味滾 ODOUT 活性碳豆腐砂 · 3,139 則為平台顯示總數；以下只是截圖可見個別評論的轉述。</p>'+reviews.map(r=>'<div class="review"><div class="row"><span class="stars">'+r.star+' 星</span><span class="date">'+r.date+'</span>'+r.themes.map(t=>'<span class="tag">'+t+'</span>').join('')+'</div><p>'+r.text+'</p></div>').join('')+'<p class="footnote">來源：Josh 提供的 2026/12/17 台灣酷澎商品評論截圖。非全量評價分析，未獨立驗證評論真實性。</p>'}
 const additions=[
   {
     "id": "c1",
@@ -283,4 +282,9 @@ const additions=[
 const products=Object.fromEntries(additions.map(p=>[p.id,p]))
 const facts=Object.fromEntries(additions.map(p=>[p.id,p.claims]))
 
-function learn(){return '<section class="panel"><h2>比較常見材質</h2><p>豆腐砂以植物原料為主，礦砂常用膨潤土，混合砂會搭配不同材料。請依個別商品確認實際配方。</p></section>'}
+function learn(){return `<section class="panel"><h2>比較常見材質</h2><p>以下依此資料集商品標示整理，不把某一款的使用表現推廣成整類材質的結論。</p>
+ <div class="finding"><b>豆腐砂</b> 此資料包含豆腐渣配方、極細顆粒與不同香味的商品，例如 pidan 純豆腐砂與臭味滾 1.5 mm。</div>
+ <div class="finding"><b>礦砂</b> 此資料包含膨潤土商品及爽身粉、無香等規格；以個別吸水結塊宣稱比較。</div>
+ <div class="finding"><b>混合砂</b> pidan 三合一標示豆腐砂、活性碳及礦砂組合；不同配方不能視為相同表現。</div>
+ <div class="finding"><b>茶米砂</b> 飼糧倉商品規格標示炭培烏龍、2.5 kg × 6 包；配方比例、顆粒與價格待核對。</div>
+ <p class="footnote">各商品清理方式與可沖馬桶限制未在本快照充分核對，請依商品及包裝說明；沒有同規格獨立使用心得就不推斷品質。</p></section>`}
