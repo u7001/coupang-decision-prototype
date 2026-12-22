@@ -55,7 +55,7 @@ header { position: sticky; top: 0; z-index: 5; background: var(--accent); color:
 .home-header .sf-search-submit { background: white!important; }
 header .sf-control { color: white; box-shadow: none; background: transparent; }
 header .sf-control:hover { background: #ffffff20; color: white; }
-header .back { flex: 0 0 36px; width: 36px; min-width: 36px; padding: 0; }
+header .back { flex: 0 0 44px; width: 44px; min-width: 44px; min-height: 44px; padding: 0; }
 header .back svg { width: 24px; height: 24px; }
 .search-suggestions { position: absolute; top: calc(100% + 8px); left: 0; right: 0; color: var(--ink); background: white; border-radius: 9px; box-shadow: 0 12px 32px #14294a32; border: 1px solid var(--line); padding: 12px; max-height: 65dvh; overflow: auto; }
 .search-suggestions h2 { font-size: 16px; }
@@ -237,3 +237,26 @@ button,input,select { border: 0; background-color: transparent; }
 .filter-form select { width:100%; padding-right:32px; }
 .tools select { padding-right:30px; min-width: 94px; }
 @media(max-width:350px) { .tools select { min-width:80px; padding-left:9px; padding-right:25px; font-size:13px; } }
+
+.comparison-hint { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.filter-form fieldset { border: 0; padding: 14px 0; margin: 0; min-width: 0; border-bottom: 1px solid var(--line); }
+.filter-form legend { font-size: 16px; font-weight: 700; padding: 0; }
+.filter-options,.filter-brands { display:flex; flex-wrap:wrap; gap:8px; }
+.filter-brands { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.filter-choice { position:relative; min-width:0; }
+.filter-choice input { position:absolute; opacity:0; width:1px; height:1px; }
+.filter-choice span { display:flex; align-items:center; justify-content:center; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:7px; overflow-wrap:anywhere; font-size:14px; }
+.filter-choice input:checked+span { background:var(--pale); border-color:var(--accent); color:var(--accent); font-weight:600; }
+.filter-choice input:focus-visible+span { outline:2px solid var(--accent); outline-offset:2px; }
+.price-range { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:end; margin-top:14px; }
+.price-range>span { padding:12px 0; }
+.price-bound { display:grid; gap:6px; min-width:0; font-size:14px; }
+.price-bound input { box-sizing:border-box; width:100%; min-width:0; min-height:44px; padding:10px; border:1px solid var(--line); border-radius:7px; font-size:16px; appearance:textfield; }
+.price-bound input::-webkit-inner-spin-button,.price-bound input::-webkit-outer-spin-button { appearance:none; margin:0; }
+.price-bound input:focus { outline:2px solid var(--accent); outline-offset:-2px; }
+#filter-error { color:#b42318; font-size:13px; }
+#filter-error:empty { display:none; }
+.filter-actions { position:sticky; bottom:-18px; display:grid; grid-template-columns:1fr 1.4fr; gap:10px; padding:12px 0 18px; background:white; z-index:2; }
+.filter-actions button { min-height:48px; }
+.filter-actions .sf-apply { background:var(--accent); color:white; border:0; }
+.filter-actions .sf-apply:disabled { opacity:.5; }

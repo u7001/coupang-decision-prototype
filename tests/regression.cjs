@@ -70,5 +70,27 @@ test('V0.8.1 category browse and return',()=>{
 test('V0.8.1 product photo zoom',()=>{
  submit('貓砂');click('open:c1');click('zoom:c1');assert(element('sheet').open);assert(element('sheet').innerHTML.includes('photo-1.jpg'));click('close');assert.equal(state().view,'detail');
 });
+test('V0.8.2 compound needs remain visible',()=>{
+ for(const [q,label] of [['低粉塵且適合幼貓','幼貓適用'],['低粉塵又要環保材質','環保材質']]){
+  submit(q);assert.equal(ids().length,5);assert(html().includes(label));
+ }
+ submit('低粉塵且必須適合幼貓');assert.equal(ids().length,0);
+});
+test('V0.8.2 negation stays in its own clause',()=>{
+ submit('低粉塵貓砂不要香味');assert.deepEqual(prefs(),['低粉塵','無香']);assert(get('list().every(p=>scent(p)==="match")'));
+ submit('低粉塵且不要凝結力');assert.deepEqual(prefs(),['低粉塵']);assert.equal(ids().length,5);
+});
+test('V0.8.2 strict and inclusive boundaries',()=>{
+ for(const q of ['貓砂低於340元','小於340元的貓砂','少於340元的貓砂']){
+  submit(q);assert(get('list().every(p=>p.price<340)'));assert(!ids().includes('c6'));
+ }
+ for(const q of ['340元以下的貓砂','貓砂不高於340元']){
+  submit(q);assert(ids().includes('c6'));
+ }
+});
+test('V0.8.2 comparison scroll hint',()=>{
+ submit('貓砂');for(const id of ['c1','c2','c4','c6'])click('select:'+id);click('compare');
+ assert(element('sheet').innerHTML.includes('共 4 件商品'));assert(element('sheet').innerHTML.includes('左右滑動'));
+});
 console.log(`\n${passed}/${results.length} passed`);if(passed!==results.length)process.exitCode=1;
 
