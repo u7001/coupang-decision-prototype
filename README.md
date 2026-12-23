@@ -3,9 +3,13 @@
 以台灣酷澎（Coupang）貓砂購物情境為例的 Mobile-first 互動原型，探索意圖導向的商品探索與情境式購買決策輔助。
 
 **Product Design · Josh Lo**  
-**目前分支預覽：V0.8.1（全站視覺迭代）；main：V0.7.3**
+**目前分支預覽：V0.8.4（決策資訊優化）；基準 V0.8.3 保留，未合併 main。**
 
 > 本專案為雄獅旅遊 Product Designer 面試設計作業的獨立概念提案，非酷澎官方產品，亦未代表任何平台正式上線。原型以本機規則模擬 AI 互動。
+
+## V0.8.4 決策資訊優化
+
+詳見 [設計規格、測試結果與限制](docs/V0.8.4-VALIDATION.md)。本地執行 `node tests/regression.cjs`（44 項）及 `node tests/controlled-v084.cjs`（8 條固定路徑）。不代表真人或實機驗證。
 
 ## V0.8.1 展示說明
 
@@ -117,6 +121,7 @@ Notion 為設計決策紀錄；GitHub 為程式碼與實作規格來源。Notion
 
 ChatGPT 協助研究整理、問題拆解、設計策略、批判性檢視與驗收規劃；Codex 協助實作及回歸測試。設計師負責提出實際情境、確認設計決策、評估取捨與核對驗證證據。
 
-開發前請閱讀 [AGENTS.md](./AGENTS.md)，以 prototype/v0.7.1 分支為基準，main 程式碼保留 A 基準，不擴大 MVP，並如實紀錄測試結果與尚未驗證項目。
+開發前請閱讀 [AGENTS.md](./AGENTS.md)，以 AGENTS.md 最新版本規格為準，main 程式碼保留 A 基準，不擴大 MVP，並如實紀錄測試結果與尚未驗證項目。
+
 
 
