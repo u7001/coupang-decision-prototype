@@ -260,3 +260,11 @@ button,input,select { border: 0; background-color: transparent; }
 .filter-actions button { min-height:48px; }
 .filter-actions .sf-apply { background:var(--accent); color:white; border:0; }
 .filter-actions .sf-apply:disabled { opacity:.5; }
+
+
+/* V0.8.4: strengthen existing price and summary hierarchy, no new control. */
+.intent-price { color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.pair>.intent-price { color: var(--ink); white-space: normal; }
+.tag.warn { overflow-wrap: anywhere; white-space: normal; }
+.compare-summary p+p { margin-top: 5px; }
+.compare-summary p b { font-weight: 700; }
