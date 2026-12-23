@@ -1,6 +1,6 @@
 {
   "name": "coupang-decision-prototype",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "以台灣酷澎（Coupang）貓砂購物情境為例的 Mobile-first 互動原型，探索意圖導向的商品探索與情境式購買決策輔助。",
   "main": "index.js",
   "directories": {
@@ -36,3 +36,4 @@
   },
   "private": true
 }
+
