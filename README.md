@@ -5,7 +5,7 @@
 **Product Design · Josh Lo**  
 **正式簡報對應原型：V0.8.4（2026-12-23 定案）；2026-12-26 已合併 main，保留 V0.8.3 歷史基準。**
 
-正式展示目標網址：`https://demo.joshlo.fyi/`（Cloudflare Pages 綁定與公開存取待確認）。部署設定：production branch `main`；Framework preset `None`；Build command `exit 0`；Build output directory `dist`。
+正式展示目標網址：`https://demo.joshlo.fyi/`（尚待 Cloudflare 部署、網域綁定與公開存取確認）。沿用作品集的 Cloudflare Workers Builds：連接本 repo 的 `main`，Worker 名稱 `joshlo-coupang-decision-demo`，根目錄 `/`，Build command 留空（既有靜態輸出），Deploy command `npx wrangler deploy`。`wrangler.jsonc` 僅指向 `./dist` 與 `demo.joshlo.fyi`；不得修改原作品集 Worker 或主站 DNS。綁定前檢查同名 Worker／子網域是否已存在，遇到衝突先停止，不覆蓋其他服務。
 
 > 本專案為雄獅旅遊 Product Designer 面試設計作業的獨立概念提案，非酷澎官方產品，亦未代表任何平台正式上線。原型以本機規則模擬 AI 互動。
 
