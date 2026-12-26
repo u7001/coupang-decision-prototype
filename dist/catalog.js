@@ -18,7 +18,7 @@ const additions=[
     "liter": null,
     "bag": 133.75,
     "qty": "包",
-    "info": "https://www.tw.coupang.com/products/pidan-%E5%AF%B5%E7%89%A9%E8%B2%93%E7%A0%82-%E8%B1%86%E8%85%90%E8%B2%93%E7%A0%82-466128925081600?itemId=501261518405646&vendorItemId=607384514772994",
+    "info": null,
     "claims": {
       "低粉塵": "豆腐渣配方主打減少粉塵。",
       "凝結力": "遇水迅速結團。",
@@ -43,7 +43,7 @@ const additions=[
     "liter": null,
     "bag": 270.67,
     "qty": "包",
-    "info": "https://www.tw.coupang.com/products/doter-%E5%AF%B5%E6%84%9B%E7%89%A9%E8%AA%9E-%E8%BC%95%E6%A4%8D%E7%B3%BB%E8%B2%93%E7%A0%82-%E6%A5%B5%E7%B4%B0%E5%9E%8B-603619246178304?itemId=606015015845888&vendorItemId=606015015796737",
+    "info": null,
     "claims": {
       "低粉塵": "低粉塵配方。",
       "凝結力": "1.37 mm 細粒主打快速包覆。",
@@ -90,7 +90,7 @@ const additions=[
     "liter": 8.38,
     "bag": 50.25,
     "qty": "包",
-    "info": "https://www.tw.coupang.com/products/%E5%92%AA%E5%92%AA%E8%B2%93%E7%A0%82-CAT-LITTER-%E8%B1%86%E8%85%90%E8%B2%93%E7%A0%82%2F%E8%BC%95%E6%A4%8D%E7%B3%BB%E8%B2%93%E7%A0%82%2F%E9%99%A4%E8%87%AD%E8%B2%93%E7%A0%82%2F%E6%A4%8D%E7%89%A9%E8%B2%93%E7%A0%82-611069810458667?itemId=611069810491437&vendorItemId=611069810491411",
+    "info": null,
     "claims": {
       "凝結力": "商品頁主打凝結力。",
       "除臭": "商品名稱標示除臭。"
@@ -135,7 +135,7 @@ const additions=[
     "liter": null,
     "bag": 340,
     "qty": "桶",
-    "info": "https://www.tw.coupang.com/products/pidan-3in1-%E4%B8%89%E5%90%88%E4%B8%80%E6%B7%B7%E5%90%88-%E5%AF%B5%E7%89%A9%E8%B2%93%E7%A0%82-%28%E8%B1%86%E8%85%90%E7%A0%82-%2B-%E6%B4%BB%E6%80%A7%E7%A2%B3-%2B-%E7%A4%A6%E7%A0%82%29-546931881181184?itemId=546931881197568&vendorItemId=546931877068800",
+    "info": null,
     "claims": {
       "凝結力": "豆腐砂與礦砂混合，吸水後結塊。"
     },
@@ -157,7 +157,7 @@ const additions=[
     "bag": 138,
     "qty": "包",
     "offer": "78 折",
-    "info": "https://www.tw.coupang.com/products/%E8%87%AD%E5%91%B3%E6%BB%BE-ODOUT-%E6%A5%B5%E7%B4%B0%E9%A1%86%E7%B2%92%E6%8A%97%E8%87%AD%E8%B1%86%E8%85%90%E8%B2%93%E7%A0%82-1.5mm-602683295645698?itemId=580249897123846&itemsCount=68&q=%E8%B2%93%E7%A0%82&rank=30&searchId=0bbe1609492468&searchRank=30&sourceType=search&traid=home_CategoryBest_hotkeywords&trcid=322724&vendorItemId=580249897041923",
+    "info": null,
     "claims": {
       "低粉塵": "商品標示低粉塵。",
       "凝結力": "商品標示快速凝結。",
@@ -224,7 +224,7 @@ const additions=[
     "liter": null,
     "bag": 294,
     "qty": "盒",
-    "info": "https://www.tw.coupang.com/products/ARM%26HAMMER-%E8%B6%85%E5%87%9D%E7%B5%90%E8%B2%93%E7%A0%82-664689461575683?itemId=156165098946564&vendorItemId=156165098946563",
+    "info": null,
     "claims": {
       "低粉塵": "低粉塵配方。",
       "凝結力": "膨潤土吸水後形成硬塊。"
@@ -247,7 +247,7 @@ const additions=[
     "bag": 119,
     "qty": "包",
     "offer": "首購折扣價",
-    "info": "https://www.tw.coupang.com/products/LION-%E7%8D%85%E7%8E%8B-%E9%99%A4%E8%87%AD%E8%B2%93%E7%A0%82-%E8%B6%85%E5%87%9D%E7%B5%90%E8%B2%93%E7%A0%82-7%E6%AD%B2%E4%BB%A5%E4%B8%8A%E5%8A%A0%E9%BD%A1%E8%87%AD%E5%BC%B7%E5%8C%96%E9%99%A4%E8%87%AD-459147719983107",
+    "info": null,
     "claims": {
       "凝結力": "商品標示超凝結。",
       "除臭": "商品標示針對熟齡貓加齡臭強化除臭。"
@@ -271,7 +271,7 @@ const additions=[
     "liter": null,
     "bag": 40.92,
     "qty": "袋",
-    "info": "https://www.tw.coupang.com/products/KAOJING-%E9%AB%98%E7%B2%BE%E5%AF%B5%E7%89%A9-CAT-LITTER%E8%B1%86%E8%85%90%E8%B2%93%E7%A0%82-664268521209895?itemId=664671006638207&vendorItemId=664671006507111",
+    "info": null,
     "claims": {
       "低粉塵": "標示低粉塵配方。",
       "凝結力": "吸水後快速結團。"

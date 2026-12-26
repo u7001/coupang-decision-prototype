@@ -291,7 +291,7 @@ function cardNotes(p){
  return quality?'<div class="decision-note">'+quality+'</div>':''
 }
 function productInfo(p){
- return (p.price==null?'':'酷澎參考價，依售價與規格換算。')+(p.offer?'優惠資格與期限需另確認。':'')+(p.info?'<br><a class="ref" target="_blank" rel="noopener" href="'+p.info+'">酷澎商品說明 ↗</a>':'')
+ return (p.price==null?'':'酷澎參考價，依售價與規格換算。')+(p.offer?'優惠資格與期限需另確認。':'')
 }
 function concern(p){
  const keys=focusKeys(true)
@@ -413,8 +413,8 @@ function detail(p){
  bar.innerHTML='<div class="head">'+btn('back',s.q?'返回搜尋結果':'返回首頁','small')+'<b>商品詳情</b><span class="version">V0.8.4</span></div>'
  const keys=focusKeys(true).filter(k=>experience(p,k)||claim(p,k))
  const relevant=keys.length?'<section class="panel"><h2>'+ (s.prefs.length?'你在意的商品特性':'商品特性')+'</h2>'+keys.map(k=>evidenceLine(p,k,true)).join('')+'</section>':''
- const info='<section class="panel"><h2>商品資訊</h2><div class="metric"><strong>品牌</strong>'+esc(p.brand)+'</div><div class="metric"><strong>材質</strong>'+esc(p.type)+'</div><div class="metric"><strong>規格</strong>'+esc(p.spec)+'</div>'+(fragrance(p)?'<div class="metric"><strong>香味</strong>'+esc(fragrance(p))+'</div>':'')+(p.offer?'<p class="footnote">'+esc(offerLabel(p))+' '+(conditionalPrice(p)?'需符合優惠資格。':'')+'</p>':'')+'<h3>資料來源</h3><p class="footnote">'+productInfo(p)+(p.info?'':' 商品來源連結待核對。')+'</p></section>'
- page.innerHTML='<div class="layout detail-layout"><section class="panel detail-top"><button type="button" class="detail-image" data-act="zoom:'+p.id+'" aria-label="放大商品圖片">'+picture(p,true)+'<span class="zoom-label">'+iconMark('search')+' 放大</span></button><h1>'+esc(p.name)+'</h1>'+price(p)+ratingSource(p)+(p.info?'<a class="merchant-link" href="'+esc(p.info)+'" target="_blank" rel="noopener">前往商品頁 '+iconMark('next')+'</a>':'')+'</section>'+relevant+'<section class="panel"><h2>使用者心得</h2>'+feedback(p)+'</section>'+info+source+btn('back',s.q?'返回搜尋結果':'返回首頁','full')+'</div>'
+ const info='<section class="panel"><h2>商品資訊</h2><div class="metric"><strong>品牌</strong>'+esc(p.brand)+'</div><div class="metric"><strong>材質</strong>'+esc(p.type)+'</div><div class="metric"><strong>規格</strong>'+esc(p.spec)+'</div>'+(fragrance(p)?'<div class="metric"><strong>香味</strong>'+esc(fragrance(p))+'</div>':'')+(p.offer?'<p class="footnote">'+esc(offerLabel(p))+' '+(conditionalPrice(p)?'需符合優惠資格。':'')+'</p>':'')+'<h3>資料來源</h3><p class="footnote">'+productInfo(p)+'</p></section>'
+ page.innerHTML='<div class="layout detail-layout"><section class="panel detail-top"><button type="button" class="detail-image" data-act="zoom:'+p.id+'" aria-label="放大商品圖片">'+picture(p,true)+'<span class="zoom-label">'+iconMark('search')+' 放大</span></button><h1>'+esc(p.name)+'</h1>'+price(p)+ratingSource(p)+'</section>'+relevant+'<section class="panel"><h2>使用者心得</h2>'+feedback(p)+'</section>'+info+source+btn('back',s.q?'返回搜尋結果':'返回首頁','full')+'</div>'
 }
 function compare(){
  const items=s.selected.map(id=>products[id]).filter(Boolean)
