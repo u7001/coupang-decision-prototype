@@ -35,7 +35,7 @@ test('empty state no extra controls',()=>{submit('低粉塵貓砂100元以下');
 test('conflict no results and recover',()=>{submit('只要豆腐砂且一定要礦砂');assert.equal(ids().length,0);assert(state().conflict);assert(html().includes('衝突'));assert(html().includes('查看全部貓砂'));submit('礦砂');assert.equal(ids().length,4)});
 test('explicit alternatives not conflict',()=>{submit('只看豆腐砂或礦砂');assert.equal(state().conflict,null);assert(get('list().every(p=>["豆腐砂","礦砂"].includes(p.type))'))});
 test('rare candidate no redundant actions',()=>{submit('臭味滾貓砂好嗎');assert(html().includes('調整上方搜尋'));assert(!html().includes('情境追問'));assert(!html().includes('語音'))});
-test('card promotion text and detail qualification',()=>{submit('貓砂');assert(html().includes('WOW 會員優惠券 14% 折扣'));click('open:c4');assert(html().includes('需符合優惠資格'));assert(html().includes('資料來源'))});
+test('card promotion text and detail qualification',()=>{submit('貓砂');assert(html().includes('會員優惠券 14% 折扣'));click('open:c4');assert(html().includes('需符合優惠資格'));assert(html().includes('資料來源'))});
 test('manual comparison table, dynamic fields and totals',()=>{submit('低粉塵貓砂');click('select:c1');click('select:c2');click('compare');const h=element('sheet').innerHTML;assert(element('sheet').open);assert(h.includes('comparison-table'));assert(h.includes('差異摘要'));assert(h.includes('低粉塵'));assert(h.includes('NT$535'));assert(h.includes('NT$42.62'));assert(!h.includes('NaN'));click('select:c1');assert.equal(state().selected.length,1);assert(!element('sheet').open)});
 test('comparison kg and L separate',()=>{submit('貓砂');click('select:c1');click('select:c4');click('compare');const h=element('sheet').innerHTML;assert(h.includes('每公斤'));assert(h.includes('每公升'));assert(h.includes('重量與容量分開'));click('close');assert.equal(state().selected.length,2)});
 test('new search clears selection, sort, filters',()=>{submit('低粉塵貓砂');click('select:c1');exec('s.sort="asc";s.max="800"');submit('凝結力好的貓砂');assert.deepEqual(state().selected,[]);assert.equal(state().sort,'default');assert.equal(state().max,'');assert.deepEqual(prefs(),['凝結力'])});
@@ -97,9 +97,9 @@ test('V0.8.4 offer terms on home, ordinary and curated cards',()=>{
  for(const p of ['c2','c4','c11']){
   const promo=get('products.'+p+'.offer');assert(get('cardPrice(products.'+p+')').includes(promo));
  }
- submit('貓砂');assert(html().includes('WOW 會員 5% 折扣'));assert(html().includes('首購折扣價'));
- submit('低粉塵貓砂');assert(html().includes('WOW 會員 5% 折扣'));
- assert(!get('cardPrice(products.c1)').includes('WOW 會員'));
+ submit('貓砂');assert(html().includes('會員 5% 折扣'));assert(html().includes('首購折扣價'));
+ submit('低粉塵貓砂');assert(html().includes('會員 5% 折扣'));
+ assert(!get('cardPrice(products.c1)').includes('會員'));
 });
 test('V0.8.4 price intent total retained and average highlighted',()=>{
  submit('貓砂');assert(!get('cardPrice(products.c1)').includes('NT$133.75'));
@@ -116,8 +116,8 @@ test('V0.8.4 explicit evidence type, no fabricated review or quality ranking',()
 });
 test('V0.8.4 conditional price and contextual quality tradeoff',()=>{
  submit('低粉塵、凝結力好的貓砂');click('select:c1');click('select:c2');click('compare');let h=element('sheet').innerHTML;
- for(const x of ['重視低粉塵、凝結力','重視單次支出','pidan NT$535較低','重視每公斤購入成本','doter NT$42.62/kg（WOW 會員 5% 折扣）較低','尚無完整可核對的同規格使用心得','未取得資格時的價格待確認','商品宣稱：'])assert(h.includes(x),x);
- assert(!h.includes('最推薦'));assert(h.indexOf('重視低粉塵、凝結力')<h.indexOf('重視單次支出'));assert(h.includes('WOW 會員 5% 折扣'));
+ for(const x of ['重視低粉塵、凝結力','重視單次支出','pidan NT$535較低','重視每公斤購入成本','doter NT$42.62/kg（會員 5% 折扣）較低','尚無完整可核對的同規格使用心得','未取得資格時的價格待確認','商品宣稱：'])assert(h.includes(x),x);
+ assert(!h.includes('最推薦'));assert(h.indexOf('重視低粉塵、凝結力')<h.indexOf('重視單次支出'));assert(h.includes('會員 5% 折扣'));
 });
 test('V0.8.4 CP and bag priority, no unequal size inference',()=>{
  submit('CP 值高的貓砂');click('select:c1');click('select:c2');click('compare');let h=element('sheet').innerHTML;
@@ -134,6 +134,31 @@ test('V0.8.4 ties do not select unique winner',()=>{
  assert(!h.includes('重視單次支出'));assert(!h.includes('重視每公斤購入成本'));
  const h2=exec('tradeoff([{...products.c1,price:535},{...products.c2,price:535},{...products.c7,price:690}])');
  assert(h2.includes('pidan NT$535、doter NT$535'));
+});
+test('V0.8.4 hotfix no WOW label across home, all cards, detail and comparison',()=>{
+ exec('s=blank();render()');assert(!/\bWOW\b/i.test(html()));assert(html().includes('會員 5% 折扣'));
+ submit('貓砂');assert(!/\bWOW\b/i.test(html()));assert(html().includes('會員優惠券 14% 折扣'));
+ for(const id of ids()){click('open:'+id);assert(!/\bWOW\b/i.test(html()),id);history.back()}
+ submit('低粉塵貓砂');assert(!/\bWOW\b/i.test(html()));
+ click('select:c1');click('select:c2');click('compare');assert(!/\bWOW\b/i.test(element('sheet').innerHTML));assert(element('sheet').innerHTML.includes('會員 5% 折扣'));assert(element('sheet').innerHTML.includes('需符合優惠資格'));
+ assert.equal(exec('offerLabel({member:true,offer:""})'),'會員優惠')
+});
+test('V0.8.4 hotfix one selected can be cleared, comparison remains disabled',()=>{
+ submit('貓砂');click('select:c1');
+ assert(!element('dock').hidden);assert(element('dock').innerHTML.includes('data-act="clearCompare"'));assert(/data-act="compare"[^>]*disabled/.test(element('dock').innerHTML));
+ click('clearCompare');assert.deepEqual(state().selected,[]);assert(element('dock').hidden);assert(!html().includes('已加入比較'));
+});
+test('V0.8.4 hotfix clear all selected retains search, filters, sort and scroll',()=>{
+ submit('貓砂');exec('s.filterTypes=["豆腐砂"];s.sort="asc";update()');
+ click('select:c1');click('select:c2');click('select:c4');assert(element('dock').innerHTML.includes('比較已選的 3 件商品'));
+ const before=state();ctx.scrollY=330;click('clearCompare');
+ assert.deepEqual(state().selected,[]);assert(element('dock').hidden);assert(!html().includes('已加入比較'));assert.equal(ctx.scrollY,330);assert.equal(state().q,before.q);assert.equal(state().sort,before.sort);assert.deepEqual(state().filterTypes,before.filterTypes);
+ click('select:c1');click('select:c2');click('compare');assert(element('sheet').open);assert(element('sheet').innerHTML.includes('差異摘要'));
+});
+test('V0.8.4 hotfix clear does not resurrect prior selection on same-session back',()=>{
+ submit('低粉塵貓砂');click('select:c1');click('all');click('select:c2');click('clearCompare');assert.deepEqual(state().selected,[]);
+ history.back();assert.deepEqual(state().selected,[]);assert(element('dock').hidden);assert(!html().includes('已加入比較'));
+ click('select:c1');click('open:c2');history.back();assert.deepEqual(state().selected,['c1']);click('clearCompare');assert.deepEqual(state().selected,[]);
 });
 console.log(`\n${passed}/${results.length} passed`);if(passed!==results.length)process.exitCode=1;
 

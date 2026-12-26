@@ -5,7 +5,7 @@
 **Product Design · Josh Lo**  
 **正式簡報對應原型：V0.8.4（2026-12-23 定案）；2026-12-26 已合併 main，保留 V0.8.3 歷史基準。**
 
-正式展示目標網址：`https://demo.joshlo.fyi/`（尚待 Cloudflare 部署、網域綁定與公開存取確認）。沿用作品集的 Cloudflare Workers Builds：連接本 repo 的 `main`，Worker 名稱 `joshlo-coupang-decision-demo`，根目錄 `/`，Build command 留空（既有靜態輸出），Deploy command `npx wrangler deploy`。`wrangler.jsonc` 僅指向 `./dist` 與 `demo.joshlo.fyi`；不得修改原作品集 Worker 或主站 DNS。綁定前檢查同名 Worker／子網域是否已存在，遇到衝突先停止，不覆蓋其他服務。
+正式展示網址：[https://demo.joshlo.fyi/](https://demo.joshlo.fyi/)（2026-12-26 已確認公開首頁可直接開啟）。沿用作品集的 Cloudflare Workers Builds：連接本 repo 的 `main`，Worker 名稱 `joshlo-coupang-decision-demo`，根目錄 `/`，Build command 留空（既有靜態輸出），Deploy command `npx wrangler deploy`。`wrangler.jsonc` 僅指向 `./dist` 與 `demo.joshlo.fyi`；不得修改原作品集 Worker 或主站 DNS。綁定前檢查同名 Worker／子網域是否已存在，遇到衝突先停止，不覆蓋其他服務。
 
 > 本專案為雄獅旅遊 Product Designer 面試設計作業的獨立概念提案，非酷澎官方產品，亦未代表任何平台正式上線。原型以本機規則模擬 AI 互動。
 
@@ -23,7 +23,9 @@
 
 ## V0.8.4 決策資訊優化
 
-詳見 [設計規格、測試結果與限制](docs/V0.8.4-VALIDATION.md)。本地執行 `node tests/regression.cjs`（44 項）及 `node tests/controlled-v084.cjs`（8 條固定路徑）。不代表真人或實機驗證。
+2026-12-26 交件前小修：全站優惠文案統一顯示會員／會員優惠券與折扣，不顯示 WOW 前綴；比較工具列新增「清除」，保留搜尋與篩選狀態。維持 V0.8.4 版號，原始設計截圖保留。最新本機回歸 48/48、受控腳本 8/8，另以實際元件 bundle 通過補充清除測試（Node VM，非真人或完整瀏覽器 E2E）。
+
+詳見 [設計規格、測試結果與限制](docs/V0.8.4-VALIDATION.md)。本地執行 `node tests/regression.cjs`（48 項）及 `node tests/controlled-v084.cjs`（8 條固定路徑）。不代表真人或實機驗證。
 
 ## V0.8.1 展示說明
 

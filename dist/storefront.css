@@ -170,7 +170,9 @@ body:has(#dock[hidden]) .wrap { padding-bottom: 16px; }
 .empty-icon svg { width: 48px; height: 48px; }
 .empty-state h2 { font-size: 18px; margin-bottom: 10px; }
 .bottom { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(100%,480px); padding: 10px 12px max(10px,env(safe-area-inset-bottom)); background: white; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px #18223012; z-index: 7; }
-.compare-action { width: 100%; min-height: 48px; color: white; background: var(--accent); }
+.bottom-inner { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 8px; align-items: stretch; }
+.compare-clear { width: 100%; min-height: 48px; padding-inline: 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--muted); font-size: 14px; font-weight: 500; }
+.compare-action { width: 100%; min-width: 0; min-height: 48px; padding-inline: 8px; white-space: normal; line-height: 1.4; color: white; background: var(--accent); }
 .compare-action:disabled { color: #64748b; background: #e7ebf0; }
 dialog { box-sizing: border-box; margin: auto auto 0; width: min(100%,480px); max-width: 100%; max-height: 91dvh; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 14px 14px 0 0; padding: 12px 16px 18px; color: var(--ink); background: white; }
 dialog::backdrop { background: #172b46a6; }

@@ -6,6 +6,8 @@ const topics={'低粉塵':/粉塵|粉尘/,'凝結力':/凝結|凝结|結團/,'�
 for(const p of additions)brands[p.id]=p.brand
 const blank=()=>({session:crypto.randomUUID(),priority:'',view:'home',q:'',brand:'',type:'',max:'',maxExclusive:false,min:'',filterBrands:[],filterTypes:[],minStars:'',sort:'default',prefs:[],conflict:null,dismissed:'',value:false,advice:false,priceIntent:false,priceSearch:false,metric:'price',showUnits:false,selected:[],notice:'',learn:false,unknown:false,unresolved:[],y:0})
 let s=history.state?{...blank(),...history.state}:blank()
+// An explicit clear invalidates older comparison snapshots in the same search session.
+const compareClearVersions=new Map(s.compareClearVersion?[[s.session,s.compareClearVersion]]:[])
 history.scrollRestoration='manual'
 // Retry the same local product photograph if a request was interrupted during preview startup.
 document.addEventListener('error',event=>{
@@ -93,7 +95,7 @@ function list(){
 }
 function save(){history.replaceState(s,'')}
 function go(next,url){
- s.y=scrollY;save();s={...next,y:0};history.pushState(s,'',url);render()
+ s.y=scrollY;save();if(next.session===s.session&&s.compareClearVersion)next.compareClearVersion=s.compareClearVersion;s={...next,y:0};history.pushState(s,'',url);render()
 }
 function update(){s.y=0;save();render()}
 const topicMatch=(q,k)=>k==='無香'?topics[k].test(q):k==='低粉塵'?/粉塵|粉尘|揚塵|粉末|灰塵|飛粉/.test(q):k==='凝結力'?/凝結|凝结|結團|散開|散掉|不結塊|結塊/.test(q):/除臭|臭味(?![滾滚])|異味|好臭|尿味|很臭|太臭|消臭/.test(q)
@@ -247,7 +249,7 @@ function picture(p,large=false){
 }
 
 
-function offerLabel(p){return (p.offer||'').trim()||(p.member?'WOW 會員優惠':'')}
+function offerLabel(p){return (p.offer||'').replace(/\bWOW\b\s*/gi,'').trim()||(p.member?'會員優惠':'')}
 function cardPrice(p,full=false){
  const unit=p.unit!=null?money(p.unit)+'/kg':p.liter!=null?money(p.liter)+'/L':''
  const offer=offerLabel(p),bagFocus=s.showUnits&&s.metric==='bag',unitFocus=s.showUnits&&s.metric==='unit'||s.value
@@ -378,7 +380,7 @@ function results(){
  const controls=curated||s.learn?'':'<div class="tools"><span class="sub" role="status">'+items.length+' 件商品</span>'+sortField+btn('filter',count?'篩選 ('+count+')':'篩選')+'</div>'+(tags?'<div class="chips">'+tags+'</div>':'')
  page.innerHTML='<section class="searchpanel toolbar">'+intro(items)+controls+'</section><div class="layout">'+(s.learn?learn():'')+(items.length?resultCards(items):'<section class="empty-state"><div class="empty-icon">'+iconMark('search')+'</div><h2>沒有找到合適的商品</h2>'+(curated?'':'<p class="sub">沒有符合條件的商品，請調整上方搜尋條件或篩選。</p>')+'</section>')+source+'</div>'
  dock.hidden=!s.selected.length
- dock.innerHTML='<div class="bottom-inner">'+(s.selected.length?control(s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品',{type:'button',className:'compare-action','data-act':'compare',disabled:s.selected.length<2,variant:'primary',prefix:'compare',size:'lg'}):'')+'</div>'
+ dock.innerHTML='<div class="bottom-inner">'+(s.selected.length?control('清除',{type:'button',className:'compare-clear','data-act':'clearCompare','aria-label':'清除已選比較商品',variant:'secondary',size:'lg'})+control(s.selected.length<2?'已選 1 件，再選 1 件比較':'比較已選的 '+s.selected.length+' 件商品',{type:'button',className:'compare-action','data-act':'compare',disabled:s.selected.length<2,variant:'primary',prefix:'compare',size:'lg'}):'')+'</div>'
 }
 function show(title,html){
  sheet.innerHTML=`<div class="headrow"><h2 id="caption">${title}</h2>${btn('close','關閉')}</div>${html}`
@@ -436,7 +438,14 @@ function render(){
  document.title=(s.view==='home'?'貓砂選購助手':(s.view==='results'||s.view==='all')?s.q+' 搜尋結果':products[s.id].name)+'｜V0.8.4'
  window.scrollTo(0,s.y)
 }
-window.addEventListener('popstate',e=>{const prev=s;s=e.state||blank();if(s.session===prev.session&&(prev.view!=='all'||s.view!=='results')&&(s.view!=='all'||prev.view!=='results'))s.selected=prev.selected;save();render()})
+window.addEventListener('popstate',e=>{
+ const prev=s;s=e.state||blank();
+ const cleared=compareClearVersions.get(s.session)||0;
+ if((s.compareClearVersion||0)<cleared){s.selected=[];s.compareClearVersion=cleared}
+ else if(s.compareClearVersion)compareClearVersions.set(s.session,s.compareClearVersion)
+ if(s.session===prev.session&&(prev.view!=='all'||s.view!=='results')&&(s.view!=='all'||prev.view!=='results'))s.selected=prev.selected;
+ save();render()
+})
 document.addEventListener('focusin',e=>{
  if(e.target.id==='query'){const panel=el('suggestions');if(panel)panel.hidden=false}
 })
@@ -488,6 +497,13 @@ document.addEventListener('click',e=>{
   }
   filterCount();return
  case 'compare':return compare()
+ case 'clearCompare':{
+  if(!s.selected.length)return
+  s.selected=[]
+  s.compareClearVersion=(compareClearVersions.get(s.session)||s.compareClearVersion||0)+1
+  compareClearVersions.set(s.session,s.compareClearVersion)
+  s.y=scrollY;save();render();return
+ }
  case 'select':{
   const modal=sheet.open
   s.selected=s.selected.includes(k)?s.selected.filter(id=>id!==k):[...s.selected,k]
